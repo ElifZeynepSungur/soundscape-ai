@@ -1,0 +1,18 @@
+# Keep the build context small: data/ alone is about 4 GB.
+data/
+docs/
+notebooks/
+.git/
+.github/
+.venv/
+venv/
+**/__pycache__/
+**/*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.streamlit/secrets.toml
+Dockerfile
+.dockerignore

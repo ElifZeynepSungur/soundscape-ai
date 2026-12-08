@@ -1,0 +1,51 @@
+name: docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t soundscape-ai .
+
+      - name: Image size
+        run: docker image ls soundscape-ai
+
+      - name: Run the tests inside the image
+        run: docker run --rm soundscape-ai pytest
+
+      - name: Analyse a file with the engine command line
+        run: |
+          docker run --rm -i soundscape-ai python - <<'EOF'
+          import json, subprocess, sys
+          import numpy as np, soundfile as sf
+          assert {"WAV", "FLAC", "OGG", "MP3"} <= set(sf.available_formats()), sf.available_formats()
+          t = np.arange(3 * 44_100) / 44_100
+          sf.write("/tmp/tone.wav", 0.3 * np.sin(2 * np.pi * 440 * t), 44_100)
+          subprocess.run([sys.executable, "-m", "soundscape.engine", "/tmp/tone.wav",
+                          "--out", "/tmp/report.json"], check=True)
+          report = json.load(open("/tmp/report.json", encoding="utf-8"))
+          assert len(report["sha256"]) == 64
+          print("engine OK:", report["prediction"]["label"],
+                "(demo)" if report["prediction"]["is_demo"] else "(model)")
+          EOF
+
+      - name: Start the app and wait until it answers
+        run: |
+          docker run -d --name app -p 8501:8501 soundscape-ai
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8501/_stcore/health; then
+              echo " -> app is up"
+              docker logs app
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs app
+          exit 1

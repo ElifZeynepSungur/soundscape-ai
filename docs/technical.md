@@ -1,8 +1,8 @@
 # Technical documentation: audio processing, data and forensics
 
 Owner: Person 1 (Audio Processing & System Architecture).
-Covers `soundscape.data`, `soundscape.audio`, `soundscape.forensics` and
-`soundscape.engine`.
+Covers `soundscape.data`, `soundscape.audio`, `soundscape.forensics`,
+`soundscape.engine` and the Docker image.
 
 ## 1. Data pipeline
 
@@ -156,3 +156,28 @@ copy's timestamps are meaningless).
 tested against an in-memory zip served by a fake HTTP function, and the
 data pipeline runs on a miniature fake TUT folder covering every exclusion
 reason.
+
+## 6. Docker
+
+The `Dockerfile` builds one image for the app, the engine and the tests, on
+`python:3.12-slim` (the Python version used in CI).
+
+| Choice | Reason |
+|---|---|
+| dependencies installed before the code is copied | a code change reuses the dependency layer |
+| no system packages | the `soundfile` wheel brings libsndfile with WAV, FLAC, Ogg and MP3 support |
+| code on `PYTHONPATH=/app/src`, not pip-installed | `config.py` finds `models/` from its own location; an installed copy would look inside site-packages |
+| unprivileged user `soundscape` (uid 1000) | uploads are untrusted input; the code is read-only to the process |
+| caches in `/tmp` (`NUMBA_CACHE_DIR`, `MPLCONFIGDIR`) | librosa's numba cache cannot write to site-packages |
+| `.dockerignore` excludes `data/`, `docs/`, `.git/`, `.venv/` | the build context is a few MB instead of about 4 GB |
+| `HEALTHCHECK` on `/_stcore/health` | Docker reports when the app stops answering |
+
+`models/` is copied as it is at build time, so an image built before
+training runs in demo mode. Mount the folder (`-v ...:/app/models:ro`) to
+swap the model without rebuilding. On a Linux host, add
+`--user "$(id -u):$(id -g)"` when the engine writes into a mounted folder.
+
+The `docker` workflow builds the image on every pull request and on `main`,
+runs `pytest` inside it, checks the audio formats libsndfile supports,
+analyses a generated file with the engine command line and waits until the
+app answers on port 8501.
