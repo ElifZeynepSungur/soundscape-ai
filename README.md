@@ -32,6 +32,31 @@ streamlit run app/streamlit_app.py
 
 Python 3.12 is used in CI. The optional CNN needs `pip install torch`.
 
+## Docker
+
+Only [Docker](https://docs.docker.com/get-docker/) is needed (Docker
+Desktop on Windows and macOS), no Python setup:
+
+```powershell
+docker build -t soundscape-ai .
+docker run --rm -p 8501:8501 soundscape-ai          # app on http://localhost:8501
+docker run --rm soundscape-ai pytest                # tests inside the image
+```
+
+Analyse one file with the command-line engine (the current folder is
+mounted at `/work`):
+
+```powershell
+docker run --rm -v "${PWD}:/work" soundscape-ai python -m soundscape.engine /work/kayit.wav --out /work/rapor.json
+```
+
+The image holds the code and `models/` as they were at build time, never the
+dataset. To use a newly trained model without rebuilding, mount the folder:
+
+```powershell
+docker run --rm -p 8501:8501 -v "${PWD}/models:/app/models:ro" soundscape-ai
+```
+
 ## Pipeline
 
 ```
@@ -91,7 +116,10 @@ soundscape-ai/
 ├── data/                       # raw/ processed/ features/ (git-ignored)
 ├── models/                     # trained model (git-ignored)
 ├── notebooks/                  # exploration
-└── .github/workflows/tests.yml # CI: pytest on every push and PR
+├── Dockerfile                  # one image: app, engine and tests
+└── .github/workflows/
+    ├── tests.yml               # CI: pytest on every push and PR
+    └── docker.yml              # CI: build the image, test it, start the app
 ```
 
 ## Module contracts
@@ -154,7 +182,7 @@ Open tasks are marked `TODO(Person N)` in the code.
 - [ ] CNN on log-Mel spectrograms
 - [ ] Microphone recording
 - [ ] PDF analysis report
-- [ ] Docker
+- [x] Docker
 - [ ] Online demo (Streamlit Community Cloud)
 
 ## Limitations
