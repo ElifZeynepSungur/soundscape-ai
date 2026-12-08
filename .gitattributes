@@ -1,0 +1,12 @@
+# Same line endings on Windows, macOS and Linux
+* text=auto eol=lf
+
+# Binary data that must never be converted
+*.wav binary
+*.mp3 binary
+*.flac binary
+*.ogg binary
+*.npz binary
+*.joblib binary
+*.pdf binary
+*.png binary
