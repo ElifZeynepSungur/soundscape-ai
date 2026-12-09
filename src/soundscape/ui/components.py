@@ -1,9 +1,10 @@
-"""HTML building blocks of the Streamlit app (owner: Person 3).
+"""Streamlit uygulamasının HTML yapı taşları (sorumlu: 3. kişi).
 
-Each function returns one line of HTML for ``st.markdown(...,
-unsafe_allow_html=True)``; classes are styled in ``soundscape.ui.style``.
-Any text that comes from a file (its name, tags) is escaped. Output is kept
-on one line because Markdown would turn indented HTML into a code block.
+Her fonksiyon ``st.markdown(..., unsafe_allow_html=True)`` için tek satırlık
+HTML döndürür; sınıfların görünümü ``soundscape.ui.style`` içinde tanımlıdır.
+Dosyadan gelen her yazı (dosya adı, etiketler) kaçışlanır (escape), böylece
+bir dosya sayfaya kod sokamaz. Çıktı tek satırda tutulur, çünkü Markdown
+girintili HTML'i kod bloğu sanar.
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ def logo_svg(css_class: str = "ss-logo") -> str:
 
 
 def _wave_svg() -> str:
-    """Decorative waveform behind the header text."""
+    """Başlık yazısının arkasındaki süs amaçlı ses dalgası."""
     points = " ".join(
         f"{x},{50 + 38 * math.sin(x / 11) * math.exp(-((x - 180) / 120) ** 2):.1f}" for x in range(0, 361, 4)
     )
@@ -148,7 +149,7 @@ def result_hero(prediction: dict[str, Any], n_warnings: int) -> str:
         <div class="ss-hero" style="--accent:{theme['accent']};--soft:{theme['soft']}">
           <div class="ss-icon">{CLASS_ICONS.get(label, '🎧')}</div>
           <div class="ss-hero-text">
-            <div class="ss-eyebrow">Tahmin edilen ortam</div>
+            <div class="ss-eyebrow" lang="tr">Tahmin edilen ortam</div>
             <div class="ss-scene-name">{html.escape(scene_name(label))}</div>
             <div class="ss-badges">{''.join(badges)}</div>
           </div>
@@ -181,7 +182,7 @@ def finding(severity: str, message: str) -> str:
 def hash_card(sha256: str) -> str:
     grouped = " ".join(sha256[i : i + 8] for i in range(0, len(sha256), 8))
     return (
-        '<div class="ss-hash"><div class="ss-eyebrow">🔐 SHA-256 parmak izi</div>'
+        '<div class="ss-hash"><div class="ss-eyebrow" lang="tr">🔐 SHA-256 parmak izi</div>'
         f'<code>{html.escape(grouped)}</code></div>'
     )
 

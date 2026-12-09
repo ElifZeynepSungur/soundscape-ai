@@ -1,5 +1,5 @@
-# Streamlit settings, read when the app is started from the repository root
-# (locally and on Streamlit Community Cloud).
+# Streamlit ayarları; uygulama proje klasöründen başlatıldığında okunur
+# (hem kendi bilgisayarımızda hem Streamlit Community Cloud'da).
 
 [theme]
 base = "light"

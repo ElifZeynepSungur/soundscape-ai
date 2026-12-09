@@ -1,20 +1,20 @@
-"""PDF analysis report (owner: Person 3).
+"""PDF analiz raporu (sorumlu: 3. kişi).
 
-``build_pdf_report(result)`` turns an ``AnalysisResult`` into PDF bytes for
-``st.download_button``. Contents, in order:
+``build_pdf_report(result)`` bir ``AnalysisResult`` nesnesini
+``st.download_button`` için PDF baytlarına çevirir. İçerik sırasıyla:
 
-1. a cover band, the result card (scene, confidence ring, status badges,
-   typical sounds) and key figures;
-2. scene prediction: notices, probability chart, per-window table;
-3. file integrity: SHA-256 and technical metadata;
-4. forensic findings, recording quality, level and frequency summary;
-5. waveform, log-Mel spectrogram and MFCC charts;
-6. embedded tags, when the file has any.
+1. kapak bandı, sonuç kartı (ortam, güven halkası, durum etiketleri, tipik
+   sesler) ve temel bilgiler;
+2. ortam tahmini: uyarılar, olasılık grafiği, pencere tablosu;
+3. dosya bütünlüğü: SHA-256 ve teknik metadata;
+4. adli bulgular, kayıt kalitesi, seviye ve frekans özeti;
+5. dalga formu, log-Mel spektrogram ve MFCC grafikleri;
+6. dosyada varsa gömülü etiketler.
 
-The look follows the app: the same blue, the scene's own colour on the
-result card and soft callouts for notices. Turkish letters (ş, ğ, ı, İ) need
-a Unicode font: DejaVu Sans, shipped with matplotlib (already a dependency),
-is embedded. The built-in PDF fonts cannot print them.
+Görünüm uygulamayla aynıdır: aynı mavi, sonuç kartında ortamın kendi rengi
+ve uyarılar için yumuşak renkli kutular. Türkçe harfler (ş, ğ, ı, İ) için
+Unicode bir yazı tipi gerekir: matplotlib ile birlikte gelen (zaten bağımlılık
+olan) DejaVu Sans PDF'e gömülür. PDF'in kendi yazı tipleri bu harfleri basamaz.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ from soundscape.report.presentation import (
 )
 
 FONT_DIR = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
-MAX_WINDOW_ROWS = 30  # longer recordings: the table shows the first 30 windows
+MAX_WINDOW_ROWS = 30  # daha uzun kayıtlarda tablo ilk 30 pencereyi gösterir
 
 Color = tuple[int, int, int]
 INK: Color = (25, 25, 25)
@@ -66,16 +66,16 @@ LINE: Color = (227, 232, 239)
 SOFT: Color = (243, 246, 250)
 ZEBRA: Color = (248, 250, 252)
 HEADING_FILL: Color = (234, 241, 251)
-CALLOUT = {  # severity -> (stripe, fill, text)
+CALLOUT = {  # önem derecesi -> (şerit, zemin, yazı rengi)
     "warning": ((245, 159, 0), (255, 248, 236), (140, 74, 0)),
     "info": (BLUE, (240, 246, 254), BLUE_DARK),
     "ok": ((10, 172, 35), (240, 249, 242), (10, 110, 30)),
 }
-BADGE = {  # kind -> (fill, text)
+BADGE = {  # tür -> (zemin, yazı rengi)
     "warn": ((255, 240, 219), (160, 84, 0)),
     "ok": ((228, 244, 232), (10, 110, 30)),
 }
-LOGO_BARS = [(12.5, 27, 10), (21, 19, 26), (29.5, 12, 40), (38, 21, 22), (46.5, 16, 32)]  # 64-unit grid
+LOGO_BARS = [(12.5, 27, 10), (21, 19, 26), (29.5, 12, 40), (38, 21, 22), (46.5, 16, 32)]  # 64 birimlik ızgarada (x, y, yükseklik)
 
 
 def _rgb(hex_color: str) -> Color:
@@ -101,10 +101,10 @@ class _Report(FPDF):
     def content_width(self) -> float:
         return self.w - self.l_margin - self.r_margin
 
-    # --- page furniture ------------------------------------------------------------
+    # --- her sayfada tekrarlanan öğeler ----------------------------------------------
     def header(self) -> None:
         if self.page_no() == 1:
-            return  # the cover band is drawn by build_pdf_report
+            return  # ilk sayfadaki kapak bandını build_pdf_report çizer
         self.logo(self.l_margin, 8, 6)
         self.set_xy(self.l_margin + 8, 8)
         self.set_font("DejaVu", "B", 9)
@@ -133,7 +133,7 @@ class _Report(FPDF):
         self.set_text_color(*INK)
 
     def logo(self, x: float, y: float, size: float, inverse: bool = False) -> None:
-        """The app logo: a rounded square with five sound bars."""
+        """Uygulamanın logosu: içinde beş ses çubuğu olan yuvarlak köşeli kare."""
         k = size / 64
         self.set_fill_color(*(WHITE if inverse else BLUE))
         self.rect(x, y, size, size, style="F", round_corners=True, corner_radius=16 * k)
@@ -141,7 +141,7 @@ class _Report(FPDF):
         for bx, by, bh in LOGO_BARS:
             self.rect(x + bx * k, y + by * k, 5 * k, bh * k, style="F", round_corners=True, corner_radius=2.4 * k)
 
-    # --- building blocks -----------------------------------------------------------
+    # --- yapı taşları ----------------------------------------------------------------
     def heading(self, text: str) -> None:
         if self.will_page_break(45):
             self.add_page()
@@ -172,7 +172,7 @@ class _Report(FPDF):
         self.set_font("DejaVu", size=10)
 
     def callout(self, text: str, severity: str = "info", label: str | None = None) -> None:
-        """A soft box with a coloured stripe on the left, like the app's notices."""
+        """Solunda renkli şerit olan yumuşak renkli kutu; uygulamadaki uyarılara benzer."""
         stripe, fill, ink = CALLOUT.get(severity, CALLOUT["info"])
         body = f"**{label}:** {text}" if label else text
         width = self.content_width - 6
@@ -199,10 +199,10 @@ class _Report(FPDF):
         if not rows:
             return
         if len(rows) <= 15 and self.will_page_break(7.2 * (len(rows) + 1)):
-            self.add_page()  # keep a short table on one page
+            self.add_page()  # kısa bir tablo iki sayfaya bölünmesin
         self.set_font("DejaVu", size=9)
         self.set_draw_color(*LINE)
-        self.set_fill_color(*WHITE)  # rows between the zebra stripes
+        self.set_fill_color(*WHITE)  # zebra çizgilerinin arasındaki satırlar beyaz
         self.set_line_width(0.2)
         with self.table(
             col_widths=widths,
@@ -226,7 +226,7 @@ class _Report(FPDF):
 
     def rows_side_by_side(self, left: tuple[tuple[str, str], list[tuple[str, str]]],
                           right: tuple[tuple[str, str], list[tuple[str, str]]]) -> None:
-        """Two short tables next to each other: (headings, rows) each."""
+        """İki kısa tablo yan yana; her biri (başlıklar, satırlar) olarak verilir."""
         width = (self.content_width - 6) / 2
         if self.will_page_break(7.2 * (max(len(left[1]), len(right[1])) + 1)):
             self.add_page()
@@ -245,7 +245,7 @@ class _Report(FPDF):
         self.ln(3)
 
     def badge(self, x: float, y: float, text: str, kind: str) -> float:
-        """A rounded pill; returns its width."""
+        """Yuvarlak köşeli etiket; genişliğini döndürür."""
         fill, ink = BADGE[kind]
         self.set_font("DejaVu", "B", 7.5)
         w = self.get_string_width(text) + 6
@@ -258,14 +258,14 @@ class _Report(FPDF):
         return w
 
     def ring(self, cx: float, cy: float, r: float, value: float, color: Color) -> None:
-        """Confidence ring: a grey track and an arc for ``value`` (0-1), from 12 o'clock."""
+        """Güven halkası: gri bir iz ve saat 12'den başlayan, ``value`` (0-1) kadar dolu bir yay."""
         self.set_line_width(3.2)
         self.set_draw_color(*LINE)
         self.ellipse(cx - r, cy - r, 2 * r, 2 * r, style="D")
         value = max(0.0, min(1.0, value))
         if value > 0:
             self.set_draw_color(*color)
-            # fpdf2 angles: degrees from 3 o'clock, clockwise on the page (y points down).
+            # fpdf2 açıları: saat 3 yönünden başlar, sayfada saat yönünde artar (y aşağı doğru).
             self.arc(cx - r, cy - r, 2 * r, -90, -90 + 360 * value, style="D")
         self.set_line_width(0.2)
         self.set_font("DejaVu", "B", 15)
@@ -304,7 +304,7 @@ def _cover(pdf: _Report, generated_at: datetime) -> None:
     band_h = 44
     with pdf.use_pattern(LinearGradient(0, 0, pdf.w, band_h, [NAVY, BLUE_DARK, (51, 140, 237)])):
         pdf.rect(0, 0, pdf.w, band_h, style="F")
-    # Decorative sound wave on the right of the band.
+    # Bandın sağındaki süs amaçlı ses dalgası.
     pdf.set_draw_color(120, 175, 240)
     pdf.set_line_width(0.6)
     points = [(130 + t, 31 + 9 * math.sin(t / 3.2) * math.exp(-((t - 40) / 26) ** 2)) for t in range(0, 81)]
@@ -317,7 +317,7 @@ def _cover(pdf: _Report, generated_at: datetime) -> None:
     pdf.set_xy(pdf.l_margin + 25, 21.5)
     pdf.set_font("DejaVu", size=11)
     pdf.cell(0, 6, "Ses analiz raporu: ortam türü tahmini ve adli inceleme")
-    offset = generated_at.strftime("%z")  # "+0300", or "" for a naive time
+    offset = generated_at.strftime("%z")  # "+0300"; saat dilimi yoksa ""
     zone = f" (UTC{offset[:3]}:{offset[3:]})" if offset else ""
     pdf.set_font("DejaVu", size=8)
     pdf.set_text_color(214, 230, 250)
@@ -371,7 +371,7 @@ def _result_card(pdf: _Report, pred: dict[str, Any], n_warnings: int) -> None:
 
 
 def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes:
-    """PDF of an ``AnalysisResult`` (see module docstring)."""
+    """Bir ``AnalysisResult`` için PDF (bkz. modül açıklaması)."""
     generated_at = generated_at or datetime.now().astimezone()
     pred = result.prediction
     meta = result.metadata
@@ -386,7 +386,7 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
     pdf.add_page()
     _cover(pdf, generated_at)
 
-    # --- Summary -------------------------------------------------------------------
+    # --- Özet ----------------------------------------------------------------------
     pdf.set_font("DejaVu", size=9)
     pdf.set_text_color(*INK_2)
     pdf.cell(0, 5, f"Dosya: {result.file_name}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
@@ -404,7 +404,7 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
     ])
     pdf.callout(DISCLAIMER, "info")
 
-    # --- 1. Prediction -------------------------------------------------------------
+    # --- 1. Ortam tahmini ----------------------------------------------------------
     pdf.heading("Ortam tahmini")
     if pred is None:
         pdf.paragraph("Bu analizde ortam tahmini yapılmadı.")
@@ -427,7 +427,7 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
             if n > MAX_WINDOW_ROWS:
                 pdf.paragraph(f"İlk {MAX_WINDOW_ROWS} pencere gösteriliyor ({n} pencereden).", size=8, color=INK_2)
 
-    # --- 2. Integrity --------------------------------------------------------------
+    # --- 2. Bütünlük ---------------------------------------------------------------
     pdf.heading("Dosya bütünlüğü ve teknik bilgiler")
     grouped = " ".join(result.sha256[i:i + 8] for i in range(0, len(result.sha256), 8))
     x, y = pdf.l_margin, pdf.get_y()
@@ -454,7 +454,7 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
     pdf.ln(3)
     pdf.rows(metadata_rows(meta), headings=("Alan", "Değer"))
 
-    # --- 3. Findings ---------------------------------------------------------------
+    # --- 3. Bulgular ---------------------------------------------------------------
     pdf.heading("Adli bulgular ve kayıt kalitesi")
     pdf.paragraph(FORENSIC_NOTICE, size=8, color=INK_2)
     pdf.ln(2)
@@ -468,10 +468,10 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
     pdf.rows_side_by_side((("Frekans bandı", "Enerji payı"), band_rows(result.spectral["band_energy"])),
                           (("Sıra", "Baskın frekans"), dominant_rows(result.spectral["dominant_frequencies"])))
 
-    # --- 4. Charts -----------------------------------------------------------------
+    # --- 4. Grafikler --------------------------------------------------------------
     if len(result.y):
         if pdf.get_y() > 60:
-            pdf.add_page()  # the three charts together on one page
+            pdf.add_page()  # üç grafik aynı sayfada dursun
         pdf.heading("Ses grafikleri")
         pdf.png(plots.waveform_png(result.y, result.sr),
                 "Dalga formu: zamana göre genlik (uzun kayıtlarda her noktanın en düşük ve en yüksek değeri).")
@@ -481,7 +481,7 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
                 "MFCC: modelin kullandığı ses özellikleri (1-39; genel seviye olan 0. katsayı gösterilmiyor). "
                 "Kırmızı pozitif, mavi negatif değer.")
 
-    # --- 5. Tags -------------------------------------------------------------------
+    # --- 5. Etiketler --------------------------------------------------------------
     tags = tag_rows(meta)
     if tags:
         pdf.heading("Dosyaya gömülü etiketler")

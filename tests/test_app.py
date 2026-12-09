@@ -1,4 +1,4 @@
-"""End-to-end tests of the Streamlit app: the real script, run headless."""
+"""Streamlit uygulamasının uçtan uca testleri: gerçek betik, ekransız (headless) çalıştırılır."""
 
 from pathlib import Path
 
@@ -19,13 +19,13 @@ def test_app_starts_without_input():
     at = run_app()
     assert not at.exception
     page = page_html(at)
-    assert "SoundScape AI" in page  # header
-    assert "Tanıdığı ortamlar" in page  # welcome screen with the five scenes
-    assert 'class="ss-hero"' not in page  # nothing analysed yet
+    assert "SoundScape AI" in page  # başlık
+    assert "Tanıdığı ortamlar" in page  # beş ortamı gösteren karşılama ekranı
+    assert 'class="ss-hero"' not in page  # henüz hiçbir şey analiz edilmedi
 
 
 def test_example_signal_end_to_end():
-    """Choose the example, analyse it: prediction, charts, integrity, PDF."""
+    """Örnek sesi seç, analiz et: tahmin, grafikler, bütünlük, PDF."""
     at = run_app()
     at.radio[0].set_value("🧪 Örnek sinyal").run()
     at.button(key="example").click().run()
@@ -33,11 +33,11 @@ def test_example_signal_end_to_end():
     assert not at.error
 
     page = page_html(at)
-    assert "Tahmin edilen ortam" in page  # result card
+    assert "Tahmin edilen ortam" in page  # sonuç kartı
     assert "güven" in page
     assert '<div class="ss-kpi-label">İncelenen pencere</div><div class="ss-kpi-value">2</div>' in page
-    assert "Demo modu" in page  # no trained model in the test environment
-    assert len(at.code[0].value) == 64  # SHA-256 shown
+    assert "Demo modu" in page  # test ortamında eğitilmiş model yok
+    assert len(at.code[0].value) == 64  # SHA-256 özeti gösteriliyor
     assert len(at.tabs) == 5
     downloads = at.get("download_button")
-    assert len(downloads) == 2  # PDF and JSON
+    assert len(downloads) == 2  # PDF ve JSON

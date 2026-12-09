@@ -1,12 +1,14 @@
-"""Charts of an analysis, for the app (Plotly) and the PDF report (Matplotlib PNG).
+"""Analiz grafikleri: uygulama için Plotly, PDF rapor için Matplotlib (PNG).
 
-Owner: Person 3. The data helpers reduce long signals to what a screen can
-show (a 10-minute file has 13 million samples and 26 000 spectrogram frames);
-both renderers draw the same reduced data with the same colours.
+Sorumlu: 3. kişi. Veri yardımcıları uzun sinyalleri ekranın gösterebileceği
+boyuta indirir (10 dakikalık bir dosyada 13 milyon örnek ve 26 000
+spektrogram çerçevesi vardır); iki çizim yöntemi de aynı küçültülmüş veriyi
+aynı renklerle çizer.
 
-Colours: one blue for single-series marks, a one-hue blue ramp for magnitude
-(spectrogram, window probabilities) and a blue-grey-red diverging ramp for
-signed values (MFCC), on a white surface with grey axes.
+Renkler: tek seriden oluşan grafiklerde tek bir mavi; büyüklük gösteren
+grafiklerde (spektrogram, pencere olasılıkları) açıktan koyuya tek renkli
+mavi ölçek; artı/eksi değerlerde (MFCC) mavi-gri-kırmızı ikili ölçek. Zemin
+beyaz, eksenler gri.
 """
 
 from __future__ import annotations
@@ -32,10 +34,10 @@ from soundscape.report.presentation import (
     window_label,
 )
 
-MAX_POINTS = 2000  # waveform buckets on screen
-MAX_FRAMES = 1200  # spectrogram / MFCC columns on screen
+MAX_POINTS = 2000  # ekrandaki dalga formu aralığı sayısı
+MAX_FRAMES = 1200  # ekrandaki spektrogram / MFCC sütun sayısı
 
-# --- Palette -------------------------------------------------------------------------
+# --- Renk paleti ---------------------------------------------------------------------
 BLUE = "#257de0"
 BLUE_LIGHT = "#b6d5f8"
 MUTED = "#d5dde8"
@@ -49,11 +51,11 @@ FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif'
 HZ_TICKS = [100, 500, 1000, 2000, 4000, 8000]
 
 
-# --- Data reduction ------------------------------------------------------------------
+# --- Veriyi küçültme ----------------------------------------------------------------
 def waveform_envelope(
     y: np.ndarray, sr: int, max_points: int = MAX_POINTS
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """``(times, low, high)``: min/max per bucket, so peaks survive downsampling."""
+    """``(zamanlar, alt, üst)``: her aralığın en küçük ve en büyük değeri; böylece küçültmede tepeler kaybolmaz."""
     y = np.asarray(y, dtype=np.float32)
     if len(y) <= max_points:
         return np.arange(len(y)) / sr, y, y
@@ -67,7 +69,7 @@ def waveform_envelope(
 def pool_frames(
     S: np.ndarray, times: np.ndarray, max_frames: int = MAX_FRAMES
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Average neighbouring columns until at most ``max_frames`` remain."""
+    """En fazla ``max_frames`` sütun kalana kadar komşu sütunların ortalamasını alır."""
     n = S.shape[1]
     if n <= max_frames:
         return S, times
@@ -80,7 +82,7 @@ def pool_frames(
 
 
 def mel_data(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """``(times_s, band_centre_hz, S_db)`` of the log-Mel spectrogram, pooled for display."""
+    """Log-Mel spektrogramın ``(zamanlar_sn, bant_merkezi_hz, S_db)`` değerleri, ekrana göre küçültülmüş."""
     S = log_mel_spectrogram(y, sr)
     times = librosa.frames_to_time(np.arange(S.shape[1]), sr=sr, hop_length=HOP_LENGTH)
     freqs = librosa.mel_frequencies(n_mels=N_MELS + 2, fmax=sr / 2)[1:-1]
@@ -89,8 +91,8 @@ def mel_data(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray, np.ndarray
 
 
 def mfcc_data(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray]:
-    """``(times_s, M)`` with coefficients 1..39; c0 (overall level) is left out
-    because its scale would wash out every other row."""
+    """``(zamanlar_sn, M)``, 1..39 numaralı katsayılarla. Genel ses seviyesini taşıyan
+    0. katsayı dışarıda bırakılır, çünkü ölçeği diğer bütün satırları soldururdu."""
     M = mfcc(y, sr)[1:]
     times = librosa.frames_to_time(np.arange(M.shape[1]), sr=sr, hop_length=HOP_LENGTH)
     M, times = pool_frames(M, times)
@@ -98,13 +100,13 @@ def mfcc_data(y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def amplitude_limit(lo: np.ndarray, hi: np.ndarray) -> float:
-    """Symmetric y range: quiet scenes (an office peaks near 0.01) stay visible."""
+    """Simetrik y ekseni aralığı: sessiz ortamlar da (ofiste tepe değer 0,01 civarı) görünür kalır."""
     peak = max(float(np.max(np.abs(lo), initial=0)), float(np.max(np.abs(hi), initial=0)))
     return max(peak * 1.1, 1e-3)
 
 
 def _hz_ticks(freqs: np.ndarray) -> tuple[list[float], list[str]]:
-    """Band-index positions of round frequencies, for a Mel-scaled axis."""
+    """Mel ölçekli eksen için yuvarlak frekansların bant sırasındaki konumları."""
     idx = np.arange(len(freqs))
     shown = [hz for hz in HZ_TICKS if freqs[0] <= hz <= freqs[-1]]
     labels = [f"{hz // 1000} kHz" if hz >= 1000 else f"{hz} Hz" for hz in shown]
@@ -112,14 +114,14 @@ def _hz_ticks(freqs: np.ndarray) -> tuple[list[float], list[str]]:
 
 
 def window_matrix(prediction: dict[str, Any], duration: float) -> tuple[list[str], list[str], np.ndarray]:
-    """``(scene names, window labels, probabilities[scene, window])``."""
+    """``(ortam adları, pencere etiketleri, olasılıklar[ortam, pencere])``."""
     classes = list(prediction["probabilities"])
     P = np.asarray(prediction["clip_probabilities"], dtype=float).T
     windows = [window_label(i, duration) for i in range(P.shape[1])]
     return [scene_name(c) for c in classes], windows, P
 
 
-# --- Plotly (app) --------------------------------------------------------------------
+# --- Plotly (uygulama) ---------------------------------------------------------------
 def _layout(fig: go.Figure, height: int, **kwargs: Any) -> go.Figure:
     axis = dict(gridcolor=GRID, linecolor=AXIS, zeroline=False, tickfont=dict(color=INK_2),
                 title_font=dict(color=INK_2))
@@ -139,7 +141,7 @@ def _layout(fig: go.Figure, height: int, **kwargs: Any) -> go.Figure:
 
 
 def probability_figure(probabilities: dict[str, float]) -> go.Figure:
-    """Horizontal bars, highest at the top; the predicted scene in its own colour."""
+    """Yatay çubuklar, en yüksek olasılık en üstte; tahmin edilen ortam kendi renginde."""
     items = sorted(probabilities.items(), key=lambda kv: kv[1])
     top = max(probabilities, key=probabilities.__getitem__)
     fig = go.Figure(go.Bar(
@@ -159,7 +161,7 @@ def probability_figure(probabilities: dict[str, float]) -> go.Figure:
 
 
 def band_figure(band_energy: dict[str, float]) -> go.Figure:
-    """Share of the energy in each frequency band, low band at the top."""
+    """Enerjinin frekans bantlarına dağılımı; düşük bant en üstte."""
     items = list(band_energy.items())[::-1]
     fig = go.Figure(go.Bar(
         x=[v for _, v in items],
@@ -176,7 +178,7 @@ def band_figure(band_energy: dict[str, float]) -> go.Figure:
 
 
 def timeline_figure(prediction: dict[str, Any], duration: float) -> go.Figure:
-    """Probability of each scene in each 10 s window."""
+    """Her 10 saniyelik pencerede her ortamın olasılığı."""
     names, windows, P = window_matrix(prediction, duration)
     fig = go.Figure(go.Heatmap(
         z=P, x=windows, y=names, zmin=0, zmax=1,
@@ -205,14 +207,14 @@ def waveform_figure(y: np.ndarray, sr: int) -> go.Figure:
 
 
 def db_range(S: np.ndarray) -> tuple[float, float]:
-    """Colour range of a spectrogram: the quietest 5 % share the lightest colour,
-    so the scale is spent on the part of the range that carries the sound."""
+    """Spektrogramın renk aralığı: en sessiz %5'lik kısım en açık rengi paylaşır;
+    böylece renk ölçeği sesin asıl bulunduğu aralığa harcanır."""
     return float(np.percentile(S, 5)), float(S.max())
 
 
 def mfcc_limit(M: np.ndarray) -> float:
-    """Symmetric colour limit of the MFCC map. Coefficient 1 is several times
-    larger than the rest; it is left out so the others keep their contrast."""
+    """MFCC haritasının simetrik renk sınırı. 1. katsayı diğerlerinden kat kat
+    büyüktür; diğerlerinin kontrastı korunsun diye hesaba katılmaz."""
     rest = M[1:] if M.shape[0] > 1 else M
     return float(np.percentile(np.abs(rest), 99)) or 1.0
 
@@ -246,7 +248,7 @@ def mfcc_figure(y: np.ndarray, sr: int) -> go.Figure:
     return _layout(fig, height=300)
 
 
-# --- Matplotlib PNG (PDF report) -----------------------------------------------------
+# --- Matplotlib PNG (PDF rapor) ------------------------------------------------------
 _SEQ_CMAP = LinearSegmentedColormap.from_list("soundscape_seq", SEQUENTIAL)
 _DIV_CMAP = LinearSegmentedColormap.from_list("soundscape_div", DIVERGING)
 

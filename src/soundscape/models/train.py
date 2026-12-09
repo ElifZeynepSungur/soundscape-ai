@@ -1,19 +1,20 @@
-"""Model training and comparison (owner: Person 2).
+"""Model eğitimi ve modellerin karşılaştırılması (sorumlu: 2. kişi).
 
-Run:  python -m soundscape.models.train
+Çalıştırma:  python -m soundscape.models.train
 
-Steps:
-1. ``data = load_feature_table()`` gives X, y, groups.
-2. Split train / validation / test BY GROUP (recording location), never
-   randomly: a random split puts pieces of the same recording on both sides
-   and reports a falsely high accuracy.
-3. Tune each candidate from ``make_candidates()`` with
-   ``GridSearchCV(cv=GroupKFold(5), scoring="f1_macro")``, passing
-   ``groups=`` to ``fit``.
-4. Compare candidates on validation: macro F1, confusion matrix, inference
-   time (see ``evaluate.py``).
-5. Refit the winner on train + validation, evaluate ONCE on test, then
-   ``save_model_bundle(best, metrics=..., params=...)``.
+Adımlar:
+1. ``data = load_feature_table()`` X, y ve groups değerlerini verir.
+2. Veri eğitim / doğrulama / test olarak GRUBA GÖRE (kayıt yerine göre)
+   bölünür, asla rastgele bölünmez: rastgele bölmede aynı kaydın parçaları
+   iki tarafa da düşer ve doğruluk yanıltıcı biçimde yüksek çıkar.
+3. ``make_candidates()`` içindeki her aday
+   ``GridSearchCV(cv=GroupKFold(5), scoring="f1_macro")`` ile ayarlanır;
+   ``fit`` çağrısına ``groups=`` verilir.
+4. Adaylar doğrulama verisinde karşılaştırılır: makro F1, karışıklık matrisi,
+   tahmin süresi (bkz. ``evaluate.py``).
+5. Kazanan model eğitim + doğrulama verisiyle yeniden eğitilir, test
+   verisinde YALNIZCA BİR KEZ değerlendirilir, sonra
+   ``save_model_bundle(best, metrics=..., params=...)`` ile kaydedilir.
 """
 
 from __future__ import annotations
@@ -28,10 +29,10 @@ RANDOM_STATE = 42
 
 
 def make_candidates() -> dict[str, tuple[Pipeline, dict]]:
-    """Starting pipelines and search grids; adjust freely.
+    """Başlangıç için model hatları (pipeline) ve arama ızgaraları; istediğiniz gibi değiştirin.
 
-    Keep any scaler INSIDE the pipeline: the saved model then applies exactly
-    the same scaling in the app.
+    Ölçekleyiciyi (scaler) her zaman pipeline'ın İÇİNDE tutun: böylece
+    kaydedilen model uygulamada da tam olarak aynı ölçeklemeyi uygular.
     """
     svm = Pipeline(
         [
@@ -59,16 +60,16 @@ def make_candidates() -> dict[str, tuple[Pipeline, dict]]:
 def group_split(
     groups: np.ndarray, val_size: float = 0.15, test_size: float = 0.15, seed: int = RANDOM_STATE
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Indices ``(train, val, test)`` with no group in more than one set.
+    """``(eğitim, doğrulama, test)`` indisleri; hiçbir grup birden fazla kümede yer almaz.
 
-    TODO(Person 2): two ``GroupShuffleSplit`` passes; assert the three group
-    sets are disjoint and every class appears in each set.
+    YAPILACAK (2. kişi): iki kez ``GroupShuffleSplit`` uygula; üç kümenin
+    gruplarının ortak olmadığını ve her sınıfın her kümede bulunduğunu kontrol et.
     """
-    raise NotImplementedError("TODO(Person 2)")
+    raise NotImplementedError("YAPILACAK (2. kişi)")
 
 
 def main() -> None:
-    raise NotImplementedError("TODO(Person 2): implement the steps in the module docstring.")
+    raise NotImplementedError("YAPILACAK (2. kişi): modül açıklamasındaki adımları uygula.")
 
 
 if __name__ == "__main__":

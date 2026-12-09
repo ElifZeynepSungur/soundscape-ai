@@ -1,7 +1,7 @@
-"""Turkish labels and number formats shared by the app and the PDF report (owner: Person 3).
+"""Uygulama ile PDF raporun ortak kullandığı Türkçe metinler ve sayı biçimleri (sorumlu: 3. kişi).
 
-Everything a user reads about an ``AnalysisResult`` is worded here once, so
-the screen and the PDF always say the same thing.
+Kullanıcının bir ``AnalysisResult`` hakkında okuduğu her şey burada bir kez
+yazılır; böylece ekran ve PDF her zaman aynı şeyi söyler.
 """
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ CLASS_ICONS = {
     "home": "🏠",
     "metro_station": "🚇",
 }
-# Identity colour of each scene (result card, probability bar, PDF). Text never
-# wears these colours; they sit behind icons and on marks only.
+# Her ortamın kendine ait rengi (sonuç kartı, olasılık çubuğu, PDF). Yazılar bu
+# renklerle yazılmaz; renkler yalnızca simgelerin arkasında ve grafik işaretlerinde kullanılır.
 SCENE_THEME = {
     "city_center": {"accent": "#257de0", "soft": "#e8f1fc"},
     "forest_path": {"accent": "#0a8a2a", "soft": "#e6f4ea"},
@@ -75,7 +75,7 @@ def fmt_size(n_bytes: int | float) -> str:
         if size < 1024 or unit == "GB":
             return f"{size:.0f} {unit}" if unit == "bayt" else f"{size:.1f} {unit}"
         size /= 1024
-    raise AssertionError("unreachable")
+    raise AssertionError("buraya hiç ulaşılmamalı")
 
 
 def fmt_duration(seconds: float) -> str:
@@ -89,7 +89,7 @@ def _channels(n: int) -> str:
     return {1: "1 (mono)", 2: "2 (stereo)"}.get(n, str(n))
 
 
-# label, formatter; order is the order on screen
+# (anahtar, Türkçe etiket, biçimlendirici); sıra ekrandaki sıradır
 _META_FIELDS: list[tuple[str, str, Any]] = [
     ("file_name", "Dosya adı", str),
     ("file_size_bytes", "Dosya boyutu", fmt_size),
@@ -109,7 +109,7 @@ _META_FIELDS: list[tuple[str, str, Any]] = [
 
 
 def metadata_rows(meta: dict[str, Any]) -> list[tuple[str, str]]:
-    """``read_metadata`` output as (Turkish label, value) rows."""
+    """``read_metadata`` sonucunu (Türkçe etiket, değer) satırlarına çevirir."""
     rows = [(label, fmt(meta[key])) for key, label, fmt in _META_FIELDS if meta.get(key) is not None]
     riff = meta.get("riff")
     if riff:
@@ -121,7 +121,7 @@ def metadata_rows(meta: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def tag_rows(meta: dict[str, Any]) -> list[tuple[str, str]]:
-    """Embedded text: ID3 / Vorbis tags, RIFF INFO and Broadcast WAV fields."""
+    """Dosyaya gömülü yazılar: ID3 / Vorbis etiketleri, RIFF INFO ve Yayın WAV (bext) alanları."""
     riff = meta.get("riff") or {}
     rows = [(k, str(v)) for k, v in (meta.get("tags") or {}).items()]
     rows += [(f"RIFF INFO {k}", str(v)) for k, v in riff.get("info", {}).items()]
@@ -150,14 +150,14 @@ def dominant_rows(dominant: list[dict[str, float]]) -> list[tuple[str, str]]:
 
 
 def all_findings(result: Any) -> list[dict[str, str]]:
-    """Forensic findings and quality flags of an ``AnalysisResult``, warnings first."""
+    """Bir ``AnalysisResult`` içindeki adli bulgular ve kalite uyarıları; önce uyarılar gelir."""
     items = [dict(f) for f in result.forensic_findings]
     items += [{"code": f["code"], "severity": "warning", "message": f["message"]} for f in result.quality_flags]
     return sorted(items, key=lambda f: f["severity"] != "warning")
 
 
 def window_label(i: int, duration: float, clip_seconds: float = CLIP_SECONDS) -> str:
-    """'10-20 sn' style label of analysis window ``i`` (see ``split_into_clips``)."""
+    """``i`` numaralı analiz penceresinin '10-20 sn' biçiminde etiketi (bkz. ``split_into_clips``)."""
     start = i * clip_seconds
     end = min((i + 1) * clip_seconds, duration)
     return f"{start:.0f}-{end:.0f} sn"

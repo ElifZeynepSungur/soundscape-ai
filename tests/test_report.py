@@ -1,4 +1,4 @@
-"""Presentation helpers, chart data, PDF report and in-memory analysis (Person 3)."""
+"""Sunum yardımcıları, grafik verisi, PDF rapor ve bellekte analiz (3. kişi)."""
 
 from types import SimpleNamespace
 
@@ -19,7 +19,7 @@ from soundscape.report.presentation import (
 )
 
 
-# --- Formatting -----------------------------------------------------------------------
+# --- Biçimlendirme --------------------------------------------------------------------
 def test_number_formats():
     assert fmt_percent(0.814) == "%81"
     assert fmt_size(900) == "900 bayt"
@@ -30,9 +30,9 @@ def test_number_formats():
 
 
 @pytest.mark.parametrize(("duration", "labels"), [
-    (25.0, ["0-10 sn", "10-20 sn", "20-25 sn"]),  # remainder >= 5 s is its own window
-    (23.0, ["0-10 sn", "10-20 sn"]),  # shorter remainder is dropped
-    (7.0, ["0-7 sn"]),  # one window shorter than 10 s
+    (25.0, ["0-10 sn", "10-20 sn", "20-25 sn"]),  # 5 sn ya da daha uzun kalan kısım ayrı bir pencere olur
+    (23.0, ["0-10 sn", "10-20 sn"]),  # daha kısa kalan kısım atılır
+    (7.0, ["0-7 sn"]),  # 10 sn'den kısa tek pencere
 ])
 def test_window_labels_follow_split_into_clips(duration, labels):
     n = len(split_into_clips(np.zeros(int(duration * 100)), sr=100))
@@ -56,7 +56,7 @@ def test_warnings_come_first():
     assert [f["code"] for f in all_findings(result)] == ["clipping", "lossy_format"]
 
 
-# --- Chart data -----------------------------------------------------------------------
+# --- Grafik verisi --------------------------------------------------------------------
 def test_envelope_keeps_peaks_and_limits_points():
     y = np.zeros(1_000_000, dtype=np.float32)
     y[123_456] = 0.9
@@ -89,14 +89,14 @@ def test_charts_of_a_long_recording_stay_small():
     assert len(plots.waveform_figure(y, sr).data[0].x) <= plots.MAX_POINTS
 
 
-# --- In-memory analysis and PDF -------------------------------------------------------
+# --- Bellekte analiz ve PDF -----------------------------------------------------------
 def test_analyze_bytes_matches_analyze_file(make_wav):
     path = make_wav(seconds=12)
     from_bytes = analyze_bytes(path.read_bytes(), "kayıt.wav", predict=False)
     from_file = analyze_file(path, predict=False)
     assert from_bytes.sha256 == from_file.sha256
     assert from_bytes.file_name == "kayıt.wav"
-    assert "modified_utc" not in from_bytes.metadata  # the temp copy's time is meaningless
+    assert "modified_utc" not in from_bytes.metadata  # geçici kopyanın zamanı anlamsızdır
 
 
 @pytest.mark.parametrize("data", [b"", b"not audio at all" * 50])
@@ -115,7 +115,7 @@ def test_pdf_report(make_wav, tmp_path):
     pdf = build_pdf_report(result)
     assert pdf.startswith(b"%PDF")
     assert _page_count(pdf) >= 2
-    assert b"DejaVu" in pdf  # Unicode font embedded for Turkish letters
+    assert b"DejaVu" in pdf  # Türkçe harfler için Unicode yazı tipi gömülü
 
 
 def test_pdf_report_without_prediction(make_wav):
@@ -128,11 +128,11 @@ def test_colour_ranges_keep_contrast():
 
     S = np.linspace(-80, 0, 1000).reshape(10, 100)
     lo, hi = db_range(S)
-    assert hi == 0 and -80 < lo < -70  # the quietest 5 % share one colour
+    assert hi == 0 and -80 < lo < -70  # en sessiz %5 tek bir rengi paylaşır
     M = np.ones((39, 50))
-    M[0] = 200.0  # coefficient 1 dwarfs the others
+    M[0] = 200.0  # 1. katsayı diğerlerini gölgede bırakır
     assert mfcc_limit(M) == 1.0
-    assert mfcc_limit(np.zeros((39, 5))) == 1.0  # silence: no zero-width scale
+    assert mfcc_limit(np.zeros((39, 5))) == 1.0  # sessizlik: genişliği sıfır olan ölçek oluşmaz
 
 
 def test_scene_theme_covers_every_class():

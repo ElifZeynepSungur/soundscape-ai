@@ -1,4 +1,4 @@
-"""Download, organisation, report and feature table, on a miniature fake dataset."""
+"""İndirme, düzenleme, rapor ve özellik tablosu; minyatür sahte bir veri seti üzerinde."""
 
 import io
 import shutil
@@ -18,20 +18,20 @@ from soundscape.data.organize import assign_folds, build_manifest, read_folds, r
 from soundscape.data.validate import dataset_report, format_report
 from soundscape.forensics.integrity import sha256_file
 
-ROWS = [  # file, label, location
-    ("a001_0_10.wav", "home", "a001"),  # ok
-    ("a001_10_20.wav", "home", "a001"),  # ok
-    ("b002_0_10.wav", "office", "b002"),  # ok
-    ("b002_10_20.wav", "office", "b002"),  # byte copy of the previous one
-    ("c003_0_10.wav", "metro_station", "c003"),  # annotated recording error
-    ("d004_0_10.wav", "forest_path", "d004"),  # silent
-    ("e005_0_10.wav", "city_center", "e005"),  # listed but not downloaded
-    ("f006_0_10.wav", "beach", "f006"),  # not one of our classes
+ROWS = [  # dosya, etiket, kayıt yeri
+    ("a001_0_10.wav", "home", "a001"),  # sağlam
+    ("a001_10_20.wav", "home", "a001"),  # sağlam
+    ("b002_0_10.wav", "office", "b002"),  # sağlam
+    ("b002_10_20.wav", "office", "b002"),  # bir öncekinin bayt bayt kopyası
+    ("c003_0_10.wav", "metro_station", "c003"),  # kayıt hatası işaretlenmiş
+    ("d004_0_10.wav", "forest_path", "d004"),  # sessiz
+    ("e005_0_10.wav", "city_center", "e005"),  # listede var ama indirilmemiş
+    ("f006_0_10.wav", "beach", "f006"),  # bizim sınıflarımızdan biri değil
 ]
 
 
 def crlf(lines: list[str]) -> bytes:
-    return "".join(line + "\r\n" for line in lines).encode()  # like the real files
+    return "".join(line + "\r\n" for line in lines).encode()  # gerçek dosyalardaki gibi (CRLF satır sonu)
 
 
 @pytest.fixture
@@ -67,7 +67,7 @@ def manifest(fake_tut, tmp_path):
     return path
 
 
-# --- Organisation ---------------------------------------------------------------------
+# --- Düzenleme ------------------------------------------------------------------------
 def test_readers_strip_windows_line_endings(fake_tut):
     meta = read_meta(fake_tut / "meta.txt")
     assert meta.loc[0].tolist() == ["audio/a001_0_10.wav", "home", "a001"]
@@ -76,7 +76,7 @@ def test_readers_strip_windows_line_endings(fake_tut):
 
 def test_manifest_statuses(fake_tut, tmp_path):
     m = build_manifest(fake_tut, tmp_path / "processed", tmp_path / "m.csv").set_index("source_file")
-    assert len(m) == 7  # beach is not one of our classes
+    assert len(m) == 7  # beach (plaj) bizim sınıflarımızdan biri değil
     status = m["status"].to_dict()
     assert status["audio/a001_0_10.wav"] == "ok"
     assert status["audio/b002_10_20.wav"] == "duplicate_of:audio/b002_0_10.wav"
@@ -91,7 +91,7 @@ def test_manifest_statuses(fake_tut, tmp_path):
 
 
 def test_fold_list_errors_are_resolved_per_location():
-    # Mirrors the real errors: one location in two folds, one location in none.
+    # Gerçek veri setindeki hataların aynısı: bir kayıt yeri iki katmanda, biri hiçbir katmanda.
     meta = pd.DataFrame({
         "file": ["x1", "x2", "y1", "y2", "z1", "w1"],
         "label": ["home"] * 6,
@@ -100,10 +100,10 @@ def test_fold_list_errors_are_resolved_per_location():
     folds = pd.Series([1, 1, 3, 4, 3, 4, 2], index=["x1", "x2", "y1", "y1", "y2", "y2", "z1"])
     out = assign_folds(meta, folds).set_index("file")
     assert out.loc["x1"].tolist() == [1, "official"]
-    # Y: candidates 3 and 4 hold no home clip yet -> lowest, 3, for BOTH clips
+    # Y: aday katman 3 ve 4'te henüz home kaydı yok -> küçük olan 3, İKİ kayıt için de
     assert out.loc[["y1", "y2"], "fold"].tolist() == [3, 3]
     assert out.loc["y1", "fold_source"] == "resolved_duplicate"
-    # W: listed nowhere -> fold with the fewest home clips (fold 4 has none)
+    # W: hiçbir yerde listelenmemiş -> en az home kaydı olan katman (4. katmanda hiç yok)
     assert out.loc["w1"].tolist() == [4, "resolved_unlisted"]
 
 
@@ -125,7 +125,7 @@ def test_dataset_report(manifest):
                                            "minutes": pytest.approx(0.1)}
     assert report["locations_in_several_folds"] == 0
     assert report["unknown_fold"] == 0
-    assert report["fold_fixes"] == []  # the usable clips all had official folds
+    assert report["fold_fixes"] == []  # kullanılabilir kayıtların hepsinin resmî katmanı vardı
     assert "| `home` | Ev | 2 | 2 | 1 |" in format_report(report)
 
 
@@ -137,7 +137,7 @@ def test_feature_table_from_manifest(manifest, tmp_path):
     assert np.all(np.isfinite(table["X"]))
 
 
-# --- Download -------------------------------------------------------------------------
+# --- İndirme --------------------------------------------------------------------------
 def make_zip(members: dict[str, bytes], compression: int) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression) as zf:
@@ -148,7 +148,7 @@ def make_zip(members: dict[str, bytes], compression: int) -> bytes:
 
 @pytest.fixture
 def fake_server(monkeypatch):
-    """Serve in-memory blobs to ``http_get``, honouring Range headers."""
+    """Bellekteki veriyi ``http_get`` için sunar; Range (bayt aralığı) başlıklarına uyar."""
     blobs: dict[str, bytes] = {}
 
     def fake_get(url, headers=None, retries=6, timeout=120):
@@ -176,11 +176,11 @@ def test_download_only_wanted_members(fake_server, tmp_path, compression):
     for name in wanted:
         assert (tmp_path / name).read_bytes() == members[f"TUT/audio/{name}"]
     assert stats["saved"] == 3
-    assert stats["requests"] == 3  # tail + (clip1, clip2 together) + clip7
+    assert stats["requests"] == 3  # arşiv sonu + (kayıt 1 ve 2 birlikte) + kayıt 7
     assert stats["bytes_downloaded"] < 0.6 * len(blob)
 
     again = dl.download_members("zip", len(blob), wanted, tmp_path, workers=2)
-    assert (again["saved"], again["skipped"]) == (0, 3)  # resumable
+    assert (again["saved"], again["skipped"]) == (0, 3)  # kaldığı yerden devam edebilir
 
 
 def test_corrupted_member_is_rejected():

@@ -11,7 +11,7 @@ def test_full_analysis(make_wav, tmp_path):
     result = analyze_file(make_wav(seconds=3.0, sr=44_100), model_path=tmp_path / "missing.joblib")
     assert len(result.sha256) == 64
     assert result.metadata["sample_rate"] == 44_100
-    assert result.signal["sample_rate"] == 44_100  # quality measured at native rate
+    assert result.signal["sample_rate"] == 44_100  # kalite, dosyanın kendi örnekleme hızında ölçülür
     assert result.sr == SAMPLE_RATE and abs(len(result.y) - 3 * SAMPLE_RATE) < 50
     assert result.spectral["dominant_frequencies"][0]["hz"] == pytest.approx(440, abs=25)
     assert result.spectral["cutoff_hz"] is None

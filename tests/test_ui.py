@@ -1,4 +1,4 @@
-"""HTML components of the app: escaping and content."""
+"""Uygulamanın HTML parçaları: kaçışlama (escape) ve içerik."""
 
 from soundscape.config import CLASSES
 from soundscape.ui import components as ui
@@ -9,7 +9,7 @@ def prediction(label="forest_path", confidence=0.81, uncertain=False, is_demo=Fa
 
 
 def test_html_is_single_line():
-    # Markdown would turn an indented line of HTML into a code block.
+    # Markdown, girintili bir HTML satırını kod bloğuna çevirirdi.
     for markup in (ui.header(), ui.pipeline(), ui.scene_cards(), ui.result_hero(prediction(), 0)):
         assert "\n" not in markup
 

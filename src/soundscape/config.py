@@ -1,12 +1,13 @@
-"""Project-wide constants. Single source of truth for every module.
+"""Projenin ortak sabitleri. Bütün modüller değerleri buradan okur.
 
-Change a value here, never hard-code it elsewhere: the training code and the
-app must always agree on sample rate, clip length and class names.
+Bir değeri değiştirmek gerekirse yalnızca burada değiştirin, başka bir yere
+elle yazmayın: eğitim kodu ile uygulama örnekleme hızı, pencere uzunluğu ve
+sınıf adları konusunda her zaman aynı değerleri kullanmalı.
 """
 
 from pathlib import Path
 
-# --- Paths -------------------------------------------------------------------
+# --- Klasörler ve dosya yolları ----------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
@@ -18,16 +19,16 @@ FEATURES_PATH = FEATURES_DIR / "features.npz"
 MODELS_DIR = PROJECT_ROOT / "models"
 DEFAULT_MODEL_PATH = MODELS_DIR / "best_model.joblib"
 
-# --- Audio -------------------------------------------------------------------
-SAMPLE_RATE = 22_050  # Hz, every file is resampled to this
-CLIP_SECONDS = 10.0  # analysis window; TUT clips are already 10 s
-MIN_SECONDS = 1.0  # shorter files are rejected
-SILENCE_PEAK = 1e-4  # peak amplitude below this counts as silence
+# --- Ses ---------------------------------------------------------------------
+SAMPLE_RATE = 22_050  # Hz; her dosya bu örnekleme hızına çevrilir
+CLIP_SECONDS = 10.0  # analiz penceresi; TUT kayıtları zaten 10 saniyelik
+MIN_SECONDS = 1.0  # bundan kısa dosyalar reddedilir
+SILENCE_PEAK = 1e-4  # tepe genliği bunun altındaysa kayıt sessiz sayılır
 
 SUPPORTED_EXTENSIONS = ("wav", "mp3", "flac", "ogg")
 
-# --- Classes -----------------------------------------------------------------
-# Internal labels match the TUT Acoustic Scenes 2017 scene labels.
+# --- Sınıflar ----------------------------------------------------------------
+# Koddaki etiketler TUT Acoustic Scenes 2017 veri setindeki ortam etiketleriyle aynı.
 CLASSES = ["city_center", "forest_path", "office", "home", "metro_station"]
 
 CLASS_NAMES_TR = {
@@ -38,7 +39,7 @@ CLASS_NAMES_TR = {
     "metro_station": "Metro istasyonu",
 }
 
-# --- Low-confidence warning --------------------------------------------------
-# TODO(Person 2): tune both on the validation set.
-MIN_CONFIDENCE = 0.50  # top probability below this -> uncertain
-MIN_MARGIN = 0.15  # top-1 minus top-2 below this -> uncertain
+# --- Düşük güven uyarısı -----------------------------------------------------
+# YAPILACAK (2. kişi): iki eşiği de doğrulama verisine göre ayarla.
+MIN_CONFIDENCE = 0.50  # en yüksek olasılık bunun altındaysa -> belirsiz
+MIN_MARGIN = 0.15  # 1. ile 2. olasılığın farkı bunun altındaysa -> belirsiz

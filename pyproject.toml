@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "soundscape-ai"
 version = "0.1.0"
-description = "AI-based acoustic scene classification with audio forensics features"
+description = "Ses adli bilişim özellikleriyle yapay zekâ tabanlı akustik ortam sınıflandırma"
 readme = "README.md"
 requires-python = ">=3.10"
 

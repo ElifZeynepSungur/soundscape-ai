@@ -1,56 +1,56 @@
 # SoundScape AI
 
-AI-based acoustic scene classification with audio-forensics features.
-Given an audio recording, SoundScape AI estimates the **type of environment**
-it was recorded in:
+Ses adli bilişim özellikleriyle yapay zekâ tabanlı akustik ortam sınıflandırma.
+SoundScape AI, bir ses kaydının **hangi tür ortamda** alındığını tahmin eder:
 
-| Class | Label |
+| Ortam | Koddaki etiket |
 |---|---|
-| City centre / street | `city_center` |
-| Forest / nature | `forest_path` |
-| Office | `office` |
-| Home | `home` |
-| Metro station | `metro_station` |
+| Şehir merkezi / cadde | `city_center` |
+| Orman / doğa | `forest_path` |
+| Ofis | `office` |
+| Ev | `home` |
+| Metro istasyonu | `metro_station` |
 
-> SoundScape AI estimates an environment *type*. It does not determine a
-> geographic location or an address.
+> SoundScape AI bir ortam *türü* tahmin eder. Coğrafi konum ya da adres
+> tespiti yapmaz.
 
-**Status:** the data pipeline, audio processing, forensics, the analysis
-engine and the application (charts, microphone recording, PDF report) are
-implemented and tested (see [docs/technical.md](docs/technical.md)). Model
-training is the open task: until a model is trained the app runs in **demo
-mode** with meaningless scores.
+**Durum:** veri hattı, ses işleme, adli inceleme, analiz motoru ve uygulama
+(grafikler, mikrofon kaydı, PDF rapor) yazıldı ve test edildi (bkz.
+[docs/technical.md](docs/technical.md)). Açık kalan iş model eğitimidir:
+model eğitilene kadar uygulama, skorları anlamsız olan **demo modunda**
+çalışır.
 
-## Quick start
+## Hızlı başlangıç
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pytest                                 # all tests use synthetic audio
+pytest                                 # bütün testler yapay ses kullanır
 streamlit run app/streamlit_app.py
 ```
 
-Python 3.12 is used in CI. The optional CNN needs `pip install torch`.
+Otomatik testlerde (CI) Python 3.12 kullanılır. İsteğe bağlı CNN için
+`pip install torch` gerekir.
 
-## The application
+## Uygulama
 
-Open http://localhost:8501 after `streamlit run`. A sound comes from a file
-upload (WAV, MP3, FLAC, OGG), a microphone recording or a built-in synthetic
-example. The app then shows:
+`streamlit run` komutundan sonra http://localhost:8501 adresini açın. Ses bir
+dosya yüklemesinden (WAV, MP3, FLAC, OGG), mikrofon kaydından ya da
+uygulamadaki yapay örnek sesten gelir. Uygulama şunları gösterir:
 
-- the predicted environment, its confidence and an uncertainty warning;
-- the probability of every class and, for long recordings, per 10 s window;
-- waveform, log-Mel spectrogram and MFCC charts;
-- SHA-256, technical metadata and embedded tags;
-- forensic findings, recording quality, level and frequency summary;
-- a PDF report and the raw results as JSON.
+- tahmin edilen ortam, güven oranı ve belirsizlik uyarısı;
+- her sınıfın olasılığı ve uzun kayıtlarda her 10 saniyelik pencerenin olasılıkları;
+- dalga formu, log-Mel spektrogram ve MFCC grafikleri;
+- SHA-256 özeti, teknik metadata ve gömülü etiketler;
+- adli bulgular, kayıt kalitesi, seviye ve frekans özeti;
+- PDF rapor ve ham sonuçların JSON dosyası.
 
-The user guide, in Turkish, covers every screen, the error messages,
-connecting a trained model and publishing the app on Streamlit Community
-Cloud: [docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md).
+Her ekranı, hata mesajlarını, eğitilmiş modelin bağlanmasını ve uygulamanın
+Streamlit Community Cloud'da yayınlanmasını kullanım kılavuzu anlatır:
+[docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md).
 
-## Pipeline
+## Veri hattı
 
 ```
 Zenodo ──download──► data/raw/ ──organize──► data/processed/ + data/manifest.csv
@@ -60,132 +60,132 @@ Zenodo ──download──► data/raw/ ──organize──► data/processed/
 ```
 
 ```powershell
-pip install -e .                            # once, makes `soundscape` importable
-python -m soundscape.data.download          # Person 1: ~3.6 GB, resumable
-python -m soundscape.data.organize          # Person 1
-python -m soundscape.data.validate          # Person 1
-python -m soundscape.data.features_table    # Person 1
-python -m soundscape.models.train           # Person 2
-python -m soundscape.engine kayit.wav       # full analysis of one file as JSON
+pip install -e .                            # bir kez; `soundscape` paketini içe aktarılabilir yapar
+python -m soundscape.data.download          # 1. kişi: ~3,6 GB, kaldığı yerden devam eder
+python -m soundscape.data.organize          # 1. kişi
+python -m soundscape.data.validate          # 1. kişi
+python -m soundscape.data.features_table    # 1. kişi
+python -m soundscape.models.train           # 2. kişi
+python -m soundscape.engine kayit.wav       # tek bir dosyanın tam analizi, JSON olarak
 ```
 
-## Dataset
+## Veri seti
 
-**TUT Acoustic Scenes 2017, Development dataset** (DCASE 2017 Task 1,
-[Zenodo 400515](https://doi.org/10.5281/zenodo.400515)): 15 scenes,
-312 ten-second clips each, 24-bit stereo 44.1 kHz. All five of our classes
-are included. Licence: non-commercial use only.
+**TUT Acoustic Scenes 2017, geliştirme veri seti** (DCASE 2017 Görev 1,
+[Zenodo 400515](https://doi.org/10.5281/zenodo.400515)): 15 ortam, her
+ortamda 312 adet 10 saniyelik kayıt, 24 bit stereo 44,1 kHz. Bizim beş
+sınıfımızın hepsi veri setinde var. Lisans: yalnızca ticari olmayan kullanım.
 
-- The downloader fetches only our five classes (1560 clips, ~3.6 GB instead
-  of 10.7 GB) by reading the remote zips with HTTP range requests, and
-  verifies every clip's CRC-32.
-- Duplicates, clips the authors annotated as containing recording errors and
-  undecodable / silent clips are excluded. Clean clips become mono 22.05 kHz
-  16-bit WAV. Details and counts: [docs/dataset_report.md](docs/dataset_report.md).
-- **Split by recording location, never randomly.** Clips are cut from longer
-  recordings; a random split puts parts of one recording in both training and
-  test sets and reports a falsely high accuracy. Use the manifest's
-  `group_id` or the official `fold` column.
-- The data itself is never committed to this repository.
+- İndirici yalnızca bizim beş sınıfımızı indirir (10,7 GB yerine 1560 kayıt,
+  ~3,6 GB). Bunu uzaktaki zip dosyalarını HTTP bayt aralığı (Range)
+  istekleriyle okuyarak yapar ve her kaydın CRC-32 değerini doğrular.
+- Kopyalar, veri setini hazırlayanların kayıt hatası işaretlediği kayıtlar ve
+  açılamayan / sessiz kayıtlar dışarıda bırakılır. Temiz kayıtlar tek kanallı,
+  22,05 kHz, 16 bit WAV'a dönüştürülür. Ayrıntılar ve sayılar:
+  [docs/dataset_report.md](docs/dataset_report.md).
+- **Veri kayıt yerine göre bölünür, asla rastgele bölünmez.** Kayıtlar daha
+  uzun kayıtlardan kesilmiştir; rastgele bölmede aynı kaydın parçaları hem
+  eğitim hem test kümesine düşer ve doğruluk yanıltıcı biçimde yüksek çıkar.
+  Manifest'teki `group_id` ya da resmî `fold` sütunu kullanılmalıdır.
+- Verinin kendisi asla bu depoya eklenmez.
 
-The recordings were made in Finland. Expect lower accuracy on your own phone
-recordings. Measuring that gap is part of the evaluation.
+Kayıtlar Finlandiya'da alınmıştır. Kendi telefon kayıtlarımızda doğruluğun
+daha düşük çıkması beklenir; bu farkı ölçmek değerlendirmenin bir parçasıdır.
 
-## Project structure
+## Proje yapısı
 
 ```
 soundscape-ai/
-├── app/streamlit_app.py        # user interface (page layout only)
+├── app/streamlit_app.py        # kullanıcı arayüzü (yalnızca sayfa düzeni)
 ├── app/assets/logo.svg         # logo
-├── .streamlit/config.toml      # theme and upload limit
+├── .streamlit/config.toml      # tema ve yükleme sınırı
 ├── src/soundscape/
-│   ├── config.py               # shared constants: sample rate, classes, thresholds
-│   ├── engine.py               # one call = full analysis of a file
-│   ├── audio/                  # preprocess, features, spectral (FFT/STFT), quality
-│   ├── forensics/              # integrity (SHA-256), metadata + forensic findings
-│   ├── data/                   # download, organize, validate, features_table
+│   ├── config.py               # ortak sabitler: örnekleme hızı, sınıflar, eşikler
+│   ├── engine.py               # tek çağrı = bir dosyanın tam analizi
+│   ├── audio/                  # ön işleme, özellikler, spektral analiz (FFT/STFT), kalite
+│   ├── forensics/              # bütünlük (SHA-256), metadata + adli bulgular
+│   ├── data/                   # indirme, düzenleme, doğrulama, özellik tablosu
 │   ├── models/                 # train.py, evaluate.py, predict.py
-│   ├── report/                 # presentation (Turkish wording), plots, pdf_report
-│   └── ui/                     # look of the app: stylesheet and HTML components
-├── docs/                       # technical documentation, user guide, dataset report
-├── tests/                      # pytest, synthetic audio only
-├── data/                       # raw/ processed/ features/ (git-ignored)
-├── models/                     # trained model (git-ignored)
-├── notebooks/                  # exploration
-└── .github/workflows/tests.yml # CI: pytest on every push and PR
+│   ├── report/                 # Türkçe metinler, grafikler, PDF rapor
+│   └── ui/                     # uygulamanın görünümü: stil dosyası ve HTML parçaları
+├── docs/                       # teknik belge, kullanım kılavuzu, veri seti raporu
+├── tests/                      # pytest, yalnızca yapay ses
+├── data/                       # raw/ processed/ features/ (git'e eklenmez)
+├── models/                     # eğitilmiş model (git'e eklenmez)
+├── notebooks/                  # deneme ve keşif çalışmaları
+└── .github/workflows/tests.yml # CI: her push ve PR'da pytest
 ```
 
-## Module contracts
+## Modüller arası sözleşmeler
 
-These signatures let the three parts be built in parallel. Change them only
-as a team.
+Bu fonksiyon imzaları sayesinde üç bölüm aynı anda geliştirilebilir. Yalnızca
+ekipçe karar verilerek değiştirilir.
 
-| Function | Module | Returns |
+| Fonksiyon | Modül | Döndürdüğü |
 |---|---|---|
-| `load_audio(path)` | `audio.preprocess` | `(y, sr)`: mono float32 at 22 050 Hz, or raises `AudioError` |
-| `split_into_clips(y, sr)` | `audio.preprocess` | list of 10 s windows |
-| `extract_features(y, sr)` | `audio.features` | vector of size `FEATURE_DIM`; the only training/app input |
-| `sha256_file(path)` / `sha256_bytes(data)` | `forensics.integrity` | hex digest |
-| `read_metadata(path)` | `forensics.metadata` | dict of technical properties, tags, WAV chunks |
-| `forensic_findings(meta, cutoff_hz)` | `forensics.metadata` | list of `{code, severity, message}` |
-| `stft_spectrogram(y, sr)` / `fft_spectrum(y, sr)` | `audio.spectral` | axes + dB matrix / spectrum for plots |
-| `analyze_file(path)` | `engine` | `AnalysisResult`: everything above + prediction, `to_json()` |
-| `analyze_bytes(data, file_name)` | `engine` | the same for an upload or a recording held in memory |
-| `build_pdf_report(result)` | `report.pdf_report` | PDF bytes of an `AnalysisResult` |
-| `save_feature_table` / `load_feature_table` | `data.features_table` | `features.npz` with X, y, groups, folds, paths |
-| `save_model_bundle(pipeline, **extra)` | `models.predict` | `models/best_model.joblib`; short extras (e.g. `model_name`, `accuracy`) appear in the app |
-| `model_info()` | `models.predict` | demo or trained, plus those extras |
+| `load_audio(path)` | `audio.preprocess` | `(y, sr)`: 22 050 Hz tek kanallı float32 sinyal, ya da `AudioError` |
+| `split_into_clips(y, sr)` | `audio.preprocess` | 10 saniyelik pencerelerin listesi |
+| `extract_features(y, sr)` | `audio.features` | `FEATURE_DIM` boyutlu vektör; eğitimin ve uygulamanın tek girdisi |
+| `sha256_file(path)` / `sha256_bytes(data)` | `forensics.integrity` | onaltılık (hex) özet |
+| `read_metadata(path)` | `forensics.metadata` | teknik özellikler, etiketler, WAV bölümleri (sözlük) |
+| `forensic_findings(meta, cutoff_hz)` | `forensics.metadata` | `{code, severity, message}` listesi |
+| `stft_spectrogram(y, sr)` / `fft_spectrum(y, sr)` | `audio.spectral` | grafikler için eksenler + dB matrisi / spektrum |
+| `analyze_file(path)` | `engine` | `AnalysisResult`: yukarıdakilerin hepsi + tahmin, `to_json()` |
+| `analyze_bytes(data, file_name)` | `engine` | aynısı, bellekteki bir yükleme ya da kayıt için |
+| `build_pdf_report(result)` | `report.pdf_report` | bir `AnalysisResult` için PDF baytları |
+| `save_feature_table` / `load_feature_table` | `data.features_table` | X, y, groups, folds, paths içeren `features.npz` |
+| `save_model_bundle(pipeline, **extra)` | `models.predict` | `models/best_model.joblib`; kısa ek bilgiler (ör. `model_name`, `accuracy`) uygulamada görünür |
+| `model_info()` | `models.predict` | demo mu eğitilmiş mi, artı bu ek bilgiler |
 | `predict(path)` / `predict_signal(y, sr)` | `models.predict` | `label`, `confidence`, `probabilities`, `uncertain`, `is_demo`, ... |
 
-Changing `extract_features` requires bumping `FEATURE_VERSION`; models
-trained on older features then refuse to load.
+`extract_features` değiştirilirse `FEATURE_VERSION` da artırılmalıdır; eski
+özelliklerle eğitilmiş modeller o zaman yüklenmeyi reddeder.
 
-## Team
+## Ekip
 
-| Role | Member | Owns |
+| Rol | Üye | Sorumlu olduğu yer |
 |---|---|---|
-| Audio Processing & System Architecture | Person 1 | `audio/`, `forensics/`, `data/`, tests, CI |
-| Machine Learning Engineering | Person 2 | `models/` |
-| Application Development & Integration | Person 3 | `app/`, `report/` |
+| Ses İşleme ve Sistem Mimarisi | 1. kişi | `audio/`, `forensics/`, `data/`, testler, CI |
+| Makine Öğrenmesi Mühendisliği | 2. kişi | `models/` |
+| Uygulama Geliştirme ve Entegrasyon | 3. kişi | `app/`, `report/`, `ui/` |
 
-Open tasks are marked `TODO(Person N)` in the code.
+Açık işler kodda `YAPILACAK (N. kişi)` olarak işaretlidir.
 
-## Workflow
+## Çalışma düzeni
 
-1. Never push to `main` directly. Create a branch: `feature/<topic>`.
-2. Open a pull request; another member reviews and merges it.
-3. CI must be green before merging.
+1. `main` dalına asla doğrudan push yapılmaz. Bir dal açılır: `feature/<konu>`.
+2. Pull request açılır; başka bir üye inceler ve birleştirir.
+3. Birleştirmeden önce CI yeşil olmalıdır.
 
-## Roadmap
+## Yol haritası
 
-**Phase 1: core**
-- [x] Environment, structure, shared contracts
-- [x] Dataset download, cleaning and organisation
-- [x] Preprocessing, FFT/STFT, MFCC and Log-Mel features
-- [ ] Random Forest and SVM
-- [x] Basic interface and prediction (demo mode)
+**1. aşama: temel**
+- [x] Ortam, klasör yapısı, ortak sözleşmeler
+- [x] Veri setini indirme, temizleme ve düzenleme
+- [x] Ön işleme, FFT/STFT, MFCC ve Log-Mel özellikleri
+- [ ] Random Forest ve SVM
+- [x] Temel arayüz ve tahmin (demo modu)
 
-**Phase 2: professional**
-- [x] Waveform, spectrogram and MFCC plots in the app
-- [x] Metadata analysis, forensic findings and SHA-256 integrity
-- [x] Modular analysis engine
-- [ ] Model comparison and error analysis
-- [x] Low-confidence warning (thresholds to tune)
-- [x] Automated tests
-- [x] English README
+**2. aşama: profesyonel**
+- [x] Uygulamada dalga formu, spektrogram ve MFCC grafikleri
+- [x] Metadata analizi, adli bulgular ve SHA-256 bütünlük kontrolü
+- [x] Modüler analiz motoru
+- [ ] Model karşılaştırma ve hata analizi
+- [x] Düşük güven uyarısı (eşikler ayarlanacak)
+- [x] Otomatik testler
+- [x] Ayrıntılı README
 
-**Phase 3: if time allows**
-- [ ] CNN on log-Mel spectrograms
-- [x] Microphone recording
-- [x] PDF analysis report
+**3. aşama: zaman kalırsa**
+- [ ] Log-Mel spektrogramlar üzerinde CNN
+- [x] Mikrofon kaydı
+- [x] PDF analiz raporu
 - [ ] Docker
-- [ ] Online demo (Streamlit Community Cloud): the app is ready, see the user guide
+- [ ] Çevrimiçi demo (Streamlit Community Cloud): uygulama hazır, bkz. kullanım kılavuzu
 
-## Limitations
+## Sınırlamalar
 
-- Five classes only; anything else is forced into one of them, so check the
-  low-confidence warning.
-- Uploaded files are written to a temporary file for decoding and deleted
-  immediately.
-- Microphone recordings differ from the training recordings (phone and laptop
-  microphones, automatic gain control), which can lower accuracy.
+- Yalnızca beş sınıf var; başka her ses bunlardan birine zorla yerleştirilir,
+  bu yüzden düşük güven uyarısına bakın.
+- Yüklenen dosyalar çözülmek için geçici bir dosyaya yazılır ve hemen silinir.
+- Mikrofon kayıtları eğitim kayıtlarından farklıdır (telefon ve dizüstü
+  mikrofonları, otomatik kazanç kontrolü); bu, doğruluğu düşürebilir.

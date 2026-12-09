@@ -1,8 +1,9 @@
-"""Page stylesheet of the Streamlit app (owner: Person 3).
+"""Streamlit uygulamasının stil dosyası (CSS) (sorumlu: 3. kişi).
 
-Classes starting with ``ss-`` belong to ``soundscape.ui.components``. The few
-rules on Streamlit's own elements use its ``data-testid`` attributes, which
-are stable across releases; if one changes, only that touch is lost.
+``ss-`` ile başlayan sınıflar ``soundscape.ui.components`` içindeki HTML
+parçalarına aittir. Streamlit'in kendi öğelerini değiştiren birkaç kural,
+sürümden sürüme değişmeyen ``data-testid`` özelliklerini kullanır; bunlardan
+biri değişirse yalnızca o görsel dokunuş kaybolur, uygulama bozulmaz.
 """
 
 CSS = """
@@ -14,7 +15,7 @@ CSS = """
   --ss-shadow: 0 6px 24px rgba(16, 24, 40, .06);
 }
 
-/* --- Streamlit frame ---------------------------------------------------------- */
+/* --- Streamlit'in kendi çerçevesi ----------------------------------------------- */
 [data-testid="stMainBlockContainer"] { padding-top: 3rem; max-width: 1180px; }
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #f3f6fa 0%, #ffffff 60%); border-right: 1px solid var(--ss-line); }
 [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { font-size: 1rem; letter-spacing: .02em; }
@@ -47,7 +48,7 @@ label[data-testid="stRadioOption"]:has(input:checked) {
 [data-testid="stDownloadButton"] button { border-radius: 10px; padding: .55rem 1.1rem; font-weight: 600; }
 [data-testid="stBaseButton-primary"] { border-radius: 10px; font-weight: 600; }
 
-/* --- Header ------------------------------------------------------------------- */
+/* --- Başlık bandı -------------------------------------------------------------- */
 .ss-header {
   position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px;
   padding: 26px 30px; border-radius: 20px; margin-bottom: 1.3rem; color: #fff;
@@ -65,7 +66,7 @@ label[data-testid="stRadioOption"]:has(input:checked) {
 .ss-header .ss-wave { position: absolute; right: -20px; bottom: -28px; width: 360px; opacity: .16; pointer-events: none; }
 .ss-disclaimer { font-size: .85rem; color: var(--ss-ink-2); margin: -.4rem 0 1.1rem 4px; }
 
-/* --- Cards -------------------------------------------------------------------- */
+/* --- Kartlar ------------------------------------------------------------------- */
 .ss-card { background: #fff; border: 1px solid var(--ss-line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--ss-shadow); }
 .ss-grid { display: grid; gap: 12px; grid-template-columns: repeat(5, 1fr); margin: .4rem 0 1.2rem; }
 .ss-scene { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-top: 4px solid var(--accent); }
@@ -82,7 +83,7 @@ label[data-testid="stRadioOption"]:has(input:checked) {
 .ss-step span { display: block; font-size: .8rem; color: var(--ss-ink-2); line-height: 1.4; }
 .ss-arrow { align-self: center; color: #9dc8f7; font-size: 1.3rem; font-weight: 700; }
 
-/* --- Result ------------------------------------------------------------------- */
+/* --- Sonuç kartı ve sekme içerikleri ------------------------------------------- */
 .ss-hero {
   display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center;
   padding: 24px 26px; border-radius: 20px; border: 1px solid var(--ss-line); margin: .6rem 0 .9rem;
@@ -165,10 +166,10 @@ label[data-testid="stRadioOption"]:has(input:checked) {
 
 
 def uploader_css(extensions: list[str] | tuple[str, ...], max_mb: int) -> str:
-    """Turkish wording for the file uploader, whose own text is English.
+    """Dosya yükleme alanının Türkçe yazıları; Streamlit'in kendi yazıları İngilizce.
 
-    The original text is shrunk to nothing and the Turkish one drawn after it,
-    so screen readers still read Streamlit's label.
+    Özgün yazı sıfır boyuta küçültülür ve Türkçesi onun arkasına yazılır;
+    böylece ekran okuyucular Streamlit'in etiketini yine okuyabilir.
     """
     formats = ", ".join(e.upper() for e in extensions)
     return f"""

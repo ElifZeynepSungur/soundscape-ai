@@ -1,214 +1,224 @@
-# Technical documentation: audio processing, data and forensics
+# Teknik belge: ses işleme, veri ve adli inceleme
 
-Owner: Person 1 (Audio Processing & System Architecture).
-Covers `soundscape.data`, `soundscape.audio`, `soundscape.forensics` and
-`soundscape.engine`.
+Sorumlu: 1. kişi (Ses İşleme ve Sistem Mimarisi).
+`soundscape.data`, `soundscape.audio`, `soundscape.forensics` ve
+`soundscape.engine` modüllerini anlatır. Uygulama ve PDF rapor 6. bölümdedir.
 
-## 1. Data pipeline
+## 1. Veri hattı
 
 ```
 Zenodo 400515 ──download──► data/raw/TUT-acoustic-scenes-2017-development/
-               ──organize──► data/processed/<label>/*.wav + data/manifest.csv
+               ──organize──► data/processed/<etiket>/*.wav + data/manifest.csv
                ──validate──► docs/dataset_report.md
-               ──features_table──► data/features/features.npz  (hand-off to Person 2)
+               ──features_table──► data/features/features.npz  (2. kişiye teslim)
 ```
 
 ```powershell
-python -m soundscape.data.download         # ~3.6 GB, resumable
+python -m soundscape.data.download         # ~3,6 GB, kaldığı yerden devam eder
 python -m soundscape.data.organize
 python -m soundscape.data.validate
 python -m soundscape.data.features_table
 ```
 
-### Download (`data/download.py`)
+### İndirme (`data/download.py`)
 
-The development set is published as ten 1.07 GB zips that mix all 15 scenes.
-Instead of downloading 10.7 GB, the downloader:
+Geliştirme veri seti, 15 ortamın hepsini karışık içeren on adet 1,07 GB'lık
+zip dosyası olarak yayınlanıyor. İndirici 10,7 GB indirmek yerine şunu yapar:
 
-1. reads `meta.txt` to list the 1560 clips of our five classes;
-2. reads only the **central directory** at the end of each remote zip
-   (HTTP range request), which gives every member's byte offset;
-3. downloads only the byte ranges of wanted members, merging neighbours into
-   one request, over 4 parallel connections (Zenodo limits a single
-   connection to about 0.25 MB/s; 4 connections reached about 1.6 MB/s);
-4. decompresses each member and checks its size and **CRC-32** against the
-   zip directory before writing it.
+1. bizim beş sınıfımızdaki 1560 kaydı listelemek için `meta.txt` dosyasını okur;
+2. her uzak zip dosyasının yalnızca sonundaki **merkezî dizini** okur (HTTP
+   bayt aralığı isteği); bu dizin her dosyanın zip içindeki konumunu verir;
+3. yalnızca istenen dosyaların bayt aralıklarını indirir, komşu aralıkları tek
+   istekte birleştirir ve 4 paralel bağlantı kullanır (Zenodo tek bağlantıyı
+   yaklaşık 0,25 MB/sn ile sınırlıyor; 4 bağlantıyla yaklaşık 1,6 MB/sn'ye
+   ulaşıldı);
+4. her dosyayı açar ve diske yazmadan önce boyutunu ve **CRC-32** değerini
+   zip dizinindeki değerle karşılaştırır.
 
-Metadata zips are checked against the MD5 that Zenodo publishes. Member
-paths inside zips are never trusted: only the file name is used, and
-`safe_extract` refuses entries that would escape the target folder. A run
-log is written to `data/raw/download_log.json`. Re-running resumes.
+Metadata zip dosyaları Zenodo'nun yayınladığı MD5 değeriyle kontrol edilir.
+Zip içindeki dosya yollarına asla güvenilmez: yalnızca dosya adı kullanılır
+ve `safe_extract` hedef klasörün dışına çıkacak girdileri reddeder. Her
+çalışmanın kaydı `data/raw/download_log.json` dosyasına yazılır. Yeniden
+çalıştırınca kaldığı yerden devam eder.
 
-### Organisation and cleaning (`data/organize.py`)
+### Düzenleme ve temizleme (`data/organize.py`)
 
-For each clip of our classes, in this order:
+Sınıflarımızın her kaydı için, bu sırayla:
 
-| Check | Status in manifest |
+| Kontrol | Manifest'teki durum |
 |---|---|
-| file listed in `meta.txt` but absent | `missing` |
-| same SHA-256 as an earlier clip | `duplicate_of:<file>` |
-| listed in the authors' `error.txt` (recording errors) | `annotated_error` |
-| cannot be decoded, < 1 s, silent, NaN/Inf | `invalid: <reason>` |
-| otherwise | `ok`, converted |
+| dosya `meta.txt`'de var ama diskte yok | `missing` |
+| SHA-256 özeti daha önceki bir kayıtla aynı | `duplicate_of:<dosya>` |
+| veri setini hazırlayanların `error.txt` listesinde (kayıt hatası) | `annotated_error` |
+| açılamıyor, 1 sn'den kısa, sessiz, NaN/Inf içeriyor | `invalid: <neden>` |
+| hiçbiri değilse | `ok`, dönüştürülür |
 
-Usable clips are converted to **mono, 22 050 Hz, 16-bit PCM WAV**.
-Loudness is deliberately **not normalised**: absolute level is part of a
-scene (metro vs office). Every row keeps the SHA-256 of both the original
-and the converted file, so any copy of the dataset can be verified.
+Kullanılabilir kayıtlar **tek kanallı, 22 050 Hz, 16 bit PCM WAV**'a
+dönüştürülür. Ses seviyesi bilerek **eşitlenmez**: mutlak seviye ortamın bir
+parçasıdır (metro ve ofis karşılaştırması). Her satır hem özgün hem
+dönüştürülmüş dosyanın SHA-256 özetini saklar; böylece veri setinin her
+kopyası doğrulanabilir.
 
-`group_id` is the recording location and `fold` the official DCASE fold
-(1-4) in which the clip is a test clip. Clips from one location are cut from
-one long recording, so **splits must keep a location on one side**; the
-validator checks that no location spans two folds.
+`group_id` kayıt yeridir; `fold` ise kaydın test kaydı olarak yer aldığı
+resmî DCASE katmanıdır (1-4). Aynı yerdeki kayıtlar tek bir uzun kayıttan
+kesilmiştir; bu yüzden **bölme sırasında bir kayıt yeri tek tarafta
+kalmalıdır**. Doğrulayıcı, hiçbir kayıt yerinin iki katmana yayılmadığını
+kontrol eder.
 
-The official fold lists contain two errors, both in `home`: location b031
-(24 clips) is listed in folds 3 **and** 4, and location a036 (18 clips) in
-no fold. `assign_folds` gives each such location a single fold for all its
-clips (the candidate fold with the fewest clips of the class), and the
-manifest's `fold_source` column records it. After the fix every class has
-65-81 clips per fold and no location crosses folds.
+Resmî katman listelerinde iki hata var, ikisi de `home` sınıfında: b031 kayıt
+yeri (24 kayıt) hem 3. **hem** 4. katmanda listelenmiş, a036 kayıt yeri (18
+kayıt) ise hiçbir katmanda yok. `assign_folds` böyle her kayıt yerinin
+bütün kayıtlarına tek bir katman verir (adaylar arasından o sınıfın en az
+kaydı olan katmanı) ve bunu manifest'teki `fold_source` sütununa yazar.
+Düzeltmeden sonra her sınıfın her katmanda 65-81 kaydı var ve hiçbir kayıt
+yeri katmanlar arasında bölünmüyor.
 
-Result on the real download: **1521 of 1560 clips usable**. The 39
-exclusions are all clips the authors annotated as containing recording
-errors (24 forest, 15 metro); there were no duplicates, undecodable,
-silent or missing clips. See [dataset_report.md](dataset_report.md).
+Gerçek indirmede sonuç: **1560 kaydın 1521'i kullanılabilir**. Dışarıda
+kalan 39 kaydın hepsi, veri setini hazırlayanların kayıt hatası işaretlediği
+kayıtlardır (24 orman, 15 metro); hiç kopya, açılamayan, sessiz ya da eksik
+kayıt çıkmadı. Bkz. [dataset_report.md](dataset_report.md).
 
-## 2. Audio processing
+## 2. Ses işleme
 
-| Step | Function | Notes |
+| Adım | Fonksiyon | Not |
 |---|---|---|
-| Load | `audio.preprocess.load_audio` | mono float32, resampled to 22 050 Hz (`sr=None` keeps native) |
-| Reject | `audio.preprocess.check_audio` | empty, < 1 s, silent (peak < 1e-4), NaN/Inf |
-| Windowing | `audio.preprocess.split_into_clips` | 10 s windows; trailing part kept if ≥ 5 s |
-| FFT | `audio.spectral.fft_spectrum` | Hann window, amplitude in dBFS |
-| STFT | `audio.spectral.stft` | NumPy implementation (frame, window, FFT); equals `librosa.stft(center=False)` in tests |
-| Spectrogram | `audio.spectral.stft_spectrogram` | dB relative to max, with Hz and s axes |
-| PSD | `audio.spectral.welch_psd` | Welch average, steadier than one FFT |
-| Mel | `audio.features.log_mel_spectrogram` | 128 Mel bands, dB |
-| MFCC | `audio.features.mfcc` | 40 coefficients |
-| Model input | `audio.features.extract_features` | 264-dim vector, see below |
+| Yükleme | `audio.preprocess.load_audio` | tek kanallı float32, 22 050 Hz'e yeniden örneklenir (`sr=None` özgün hızı korur) |
+| Reddetme | `audio.preprocess.check_audio` | boş, 1 sn'den kısa, sessiz (tepe < 1e-4), NaN/Inf |
+| Pencereleme | `audio.preprocess.split_into_clips` | 10 sn'lik pencereler; sondaki parça 5 sn ya da daha uzunsa tutulur |
+| FFT | `audio.spectral.fft_spectrum` | Hann penceresi, genlik dBFS cinsinden |
+| STFT | `audio.spectral.stft` | NumPy ile yazıldı (çerçeveleme, pencere, FFT); testlerde `librosa.stft(center=False)` ile aynı sonucu verir |
+| Spektrogram | `audio.spectral.stft_spectrogram` | en büyük değere göre dB, Hz ve saniye eksenleriyle |
+| Güç spektral yoğunluğu (PSD) | `audio.spectral.welch_psd` | Welch ortalaması, tek bir FFT'den daha kararlı |
+| Mel | `audio.features.log_mel_spectrogram` | 128 Mel bandı, dB |
+| MFCC | `audio.features.mfcc` | 40 katsayı |
+| Model girdisi | `audio.features.extract_features` | 264 boyutlu vektör, aşağıya bakın |
 
-### Feature vector (`FEATURE_VERSION = "v1"`, 264 values)
+### Özellik vektörü (`FEATURE_VERSION = "v1"`, 264 değer)
 
-132 frame-level descriptors, each summarised by its **mean** and
-**standard deviation** over time (n_fft 2048, hop 512):
+Çerçeve düzeyinde 132 tanımlayıcı; her biri zaman boyunca **ortalaması** ve
+**standart sapması** ile özetlenir (n_fft 2048, hop 512):
 
 - 40 MFCC, 40 Δ-MFCC, 40 ΔΔ-MFCC
-- spectral centroid, bandwidth, roll-off, zero-crossing rate, RMS
-- 7 spectral-contrast bands
+- spektral ağırlık merkezi (centroid), bant genişliği, roll-off, sıfır geçiş oranı, RMS
+- 7 spektral kontrast bandı
 
-`feature_names()` gives the name of every column. Any change to
-`extract_features` must bump `FEATURE_VERSION`; older models and feature
-tables are then refused instead of silently mismatching.
+`feature_names()` her sütunun adını verir. `extract_features` içindeki her
+değişiklikte `FEATURE_VERSION` artırılmalıdır; eski modeller ve özellik
+tabloları o zaman sessizce uyumsuz çalışmak yerine reddedilir.
 
-## 3. Forensics
+## 3. Adli inceleme
 
-All checks are **indications, not proof**; messages say "olabilir".
+Bütün kontroller **kanıt değil, ipucudur**; mesajlar "olabilir" der.
 
-| Check | Function | Finding |
+| Kontrol | Fonksiyon | Bulgu |
 |---|---|---|
-| SHA-256 of original bytes, before any processing | `forensics.integrity.sha256_file` | identity of the analysed file |
-| Byte-identical files | `forensics.integrity.find_duplicates` | dataset cleaning |
-| Real format from magic bytes vs extension | `forensics.metadata.detect_container` | `extension_mismatch` |
-| WAV header size vs real size | `forensics.metadata.read_riff_chunks` | `riff_size_mismatch` (truncated / appended) |
-| Embedded tags (ID3, Vorbis, RIFF INFO) | `read_metadata` | `editing_software` (Audacity, FFmpeg/Lavf, Adobe...) |
-| Broadcast WAV `bext` origin | `read_riff_chunks` | `bext_origin` (device, date, time) |
-| Sample rate outside standard set | `forensic_findings` | `unusual_sample_rate` |
-| Lossy container | `forensic_findings` | `lossy_format` |
-| Sharp high-frequency cliff | `audio.spectral.spectral_cutoff` | `spectral_cutoff`: earlier lossy encoding or upsampling |
+| Herhangi bir işlemden önce özgün baytların SHA-256 özeti | `forensics.integrity.sha256_file` | analiz edilen dosyanın kimliği |
+| Bayt bayt aynı dosyalar | `forensics.integrity.find_duplicates` | veri seti temizliği |
+| Dosya imzasından (magic bytes) gerçek biçim ve uzantı karşılaştırması | `forensics.metadata.detect_container` | `extension_mismatch` |
+| WAV başlığındaki boyut ve gerçek boyut | `forensics.metadata.read_riff_chunks` | `riff_size_mismatch` (kesilmiş / sonuna ekleme yapılmış) |
+| Gömülü etiketler (ID3, Vorbis, RIFF INFO) | `read_metadata` | `editing_software` (Audacity, FFmpeg/Lavf, Adobe...) |
+| Yayın WAV (Broadcast WAV) `bext` kaynak bilgisi | `read_riff_chunks` | `bext_origin` (cihaz, tarih, saat) |
+| Standart dışı örnekleme hızı | `forensic_findings` | `unusual_sample_rate` |
+| Kayıplı sıkıştırma biçimi | `forensic_findings` | `lossy_format` |
+| Yüksek frekanslarda keskin düşüş | `audio.spectral.spectral_cutoff` | `spectral_cutoff`: daha önce kayıplı kodlama ya da yukarı örnekleme |
 
-Signal quality (`audio.quality`) is measured at the **native** sample rate:
-peak / RMS level, crest factor, DC offset, clipping ratio and share of
-silent 50 ms frames, with flags `clipping`, `mostly_silent`, `very_quiet`,
-`dc_offset`.
+Sinyal kalitesi (`audio.quality`) dosyanın **kendi** örnekleme hızında
+ölçülür: tepe / RMS seviyesi, tepe faktörü (crest factor), DC kayması,
+kırpılma oranı ve 50 ms'lik sessiz çerçevelerin payı. Uyarı kodları:
+`clipping`, `mostly_silent`, `very_quiet`, `dc_offset`.
 
-Thresholds were calibrated on 253 downloaded originals. Median RMS level:
-city centre -37 dBFS, metro station -44, home -50, forest -61, office
--62; the quietest clip is -71.5 dBFS and no 50 ms frame goes below
--80 dBFS. "Silent" therefore means below -80 dBFS and "very quiet" an
-overall level below -75 dBFS. A first version used -60 / -50 dBFS and
-flagged over half of the real clips, which is why calibration matters.
+Eşikler indirilen 253 özgün kayıt üzerinde ayarlandı. Ortanca RMS seviyesi:
+şehir merkezi -37 dBFS, metro istasyonu -44, ev -50, orman -61, ofis -62; en
+sessiz kayıt -71,5 dBFS ve hiçbir 50 ms'lik çerçeve -80 dBFS'nin altına
+inmiyor. Bu yüzden "sessiz" -80 dBFS'nin altı, "çok sessiz" ise -75
+dBFS'nin altındaki genel seviye demektir. İlk sürüm -60 / -50 dBFS
+kullanıyordu ve gerçek kayıtların yarısından fazlasını işaretliyordu; eşik
+ayarının önemi buradan gelir.
 
-Level is itself a strong cue for the scene, which is why loudness is not
-normalised. Phones with automatic gain control raise quiet scenes, so user
-recordings may be louder than the training data: a known source of domain
-shift for Person 2 to evaluate.
+Seviyenin kendisi ortam için güçlü bir ipucudur; ses seviyesinin
+eşitlenmemesinin nedeni budur. Otomatik kazanç kontrolü olan telefonlar
+sessiz ortamları yükseltir, bu yüzden kullanıcı kayıtları eğitim verisinden
+daha yüksek sesli olabilir: 2. kişinin değerlendirmesi gereken, bilinen bir
+alan kayması (domain shift) kaynağı.
 
-On 273 downloaded originals the engine raised **no** forensic findings, no
-spectral cliff and, with the calibrated thresholds, no quality flags, as
-expected for clean lossless 24-bit recordings.
+İndirilen 273 özgün kayıtta motor **hiç** adli bulgu, hiç spektral düşüş ve
+ayarlanmış eşiklerle hiç kalite uyarısı üretmedi; temiz, kayıpsız, 24 bitlik
+kayıtlardan beklenen de budur.
 
-## 4. Analysis engine
+## 4. Analiz motoru
 
-`soundscape.engine.analyze_file(path)` runs everything in a fixed order and
-returns an `AnalysisResult`:
+`soundscape.engine.analyze_file(path)` her şeyi sabit bir sırayla çalıştırır
+ve bir `AnalysisResult` döndürür:
 
-| Field | Content |
+| Alan | İçerik |
 |---|---|
-| `sha256` | hash of the file as received |
-| `metadata` | `read_metadata` output, incl. `riff` for WAV |
-| `signal`, `quality_flags` | native-rate level and defects |
-| `spectral` | dominant frequencies, band-energy shares, cutoff |
-| `forensic_findings` | list of `{code, severity, message}` |
-| `prediction` | `models.predict` contract, or `None` |
-| `y`, `sr` | mono 22 050 Hz signal for plots (not in JSON) |
+| `sha256` | dosyanın alındığı hâliyle özeti |
+| `metadata` | `read_metadata` çıktısı, WAV için `riff` dahil |
+| `signal`, `quality_flags` | kendi örnekleme hızında seviye ve kusurlar |
+| `spectral` | baskın frekanslar, bant enerjisi payları, kesilme frekansı |
+| `forensic_findings` | `{code, severity, message}` listesi |
+| `prediction` | `models.predict` sözleşmesi ya da `None` |
+| `y`, `sr` | grafikler için tek kanallı 22 050 Hz sinyal (JSON'da yok) |
 
-`result.to_json()` gives the report data for the PDF. Command line:
+`result.to_json()` PDF için rapor verisini verir. Komut satırından:
 
 ```powershell
 python -m soundscape.engine kayit.wav --out rapor.json
 ```
 
-For uploads, pass `original_name=` and `include_filesystem=False` (the temp
-copy's timestamps are meaningless).
+Yüklenen dosyalarda `original_name=` ve `include_filesystem=False` verilir
+(geçici kopyanın zaman bilgileri anlamsızdır).
 
-## 5. Tests
+## 5. Testler
 
-`pytest` runs without the dataset: audio is synthesised, the download is
-tested against an in-memory zip served by a fake HTTP function, and the
-data pipeline runs on a miniature fake TUT folder covering every exclusion
-reason.
+`pytest` veri seti olmadan çalışır: sesler yapay olarak üretilir, indirme
+sahte bir HTTP fonksiyonunun sunduğu bellekteki bir zip ile test edilir ve
+veri hattı, her dışarıda bırakma nedenini içeren minyatür sahte bir TUT
+klasöründe çalıştırılır.
 
-## 6. Application and PDF report
+## 6. Uygulama ve PDF rapor
 
-Owner: Person 3. `app/streamlit_app.py` only arranges the page; the work is
-in `src/`, where it is tested:
+Sorumlu: 3. kişi. `app/streamlit_app.py` yalnızca sayfayı düzenler; asıl iş
+`src/` içindedir ve orada test edilir:
 
-| Piece | Module | Notes |
+| Parça | Modül | Not |
 |---|---|---|
-| Analysis of an upload or a recording | `engine.analyze_bytes` | temporary file with the original extension, deleted afterwards; no file-system timestamps |
-| Wording | `report.presentation` | every Turkish label, notice and number format, shared by the screen and the PDF |
-| Charts | `report.plots` | the same reduced data drawn by Plotly (app) and Matplotlib (PDF) |
-| PDF | `report.pdf_report` | fpdf2 with DejaVu Sans from matplotlib's data folder, so Turkish letters print |
-| Model status | `models.predict.model_info` | demo or trained, plus the bundle's short extras |
-| Look | `ui.style`, `ui.components` | the stylesheet and the HTML blocks: header, result card, findings, SHA-256 card |
+| Yüklenen dosyanın ya da kaydın analizi | `engine.analyze_bytes` | özgün uzantılı geçici dosya, iş bitince silinir; dosya sistemi zaman bilgileri yok |
+| Yazılar | `report.presentation` | bütün Türkçe etiketler, uyarılar ve sayı biçimleri; ekran ve PDF ortak kullanır |
+| Grafikler | `report.plots` | aynı küçültülmüş veri Plotly (uygulama) ve Matplotlib (PDF) ile çizilir |
+| PDF | `report.pdf_report` | fpdf2; Türkçe harfler basılsın diye matplotlib'in veri klasöründeki DejaVu Sans yazı tipi |
+| Model durumu | `models.predict.model_info` | demo mu eğitilmiş mi, artı model dosyasındaki kısa ek bilgiler |
+| Görünüm | `ui.style`, `ui.components` | stil dosyası ve HTML parçaları: başlık, sonuç kartı, bulgular, SHA-256 kartı |
 
-Each scene has its own colour (`presentation.SCENE_THEME`), used on the
-result card, the leading bar of the probability chart and the PDF; all other
-marks use one blue, and text is never coloured by scene. The app's HTML is
-built from escaped strings, since file names and tags come from the file.
-The few rules that touch Streamlit's own widgets (tabs, radio, uploader)
-select them by `data-testid`; if a Streamlit release renames one, only that
-touch is lost. The uploader's English text is replaced by Turkish through
-CSS, because Streamlit offers no setting for it.
+Her ortamın kendi rengi vardır (`presentation.SCENE_THEME`); bu renk sonuç
+kartında, olasılık grafiğindeki öndeki çubukta ve PDF'te kullanılır. Diğer
+bütün grafik işaretleri tek bir mavi kullanır ve yazılar hiçbir zaman ortam
+rengiyle yazılmaz. Uygulamanın HTML'i kaçışlanmış (escape) yazılardan
+oluşturulur, çünkü dosya adları ve etiketler dosyanın kendisinden gelir.
+Streamlit'in kendi öğelerine (sekmeler, seçim düğmeleri, dosya yükleme alanı)
+dokunan birkaç kural onları `data-testid` ile seçer; bir Streamlit sürümü
+bunlardan birinin adını değiştirirse yalnızca o görsel dokunuş kaybolur.
+Dosya yükleme alanının İngilizce yazısı CSS ile Türkçesiyle değiştirilir,
+çünkü Streamlit bunun için bir ayar sunmuyor.
 
-The PDF repeats the app's look: a cover band, the result card with a
-confidence ring, callouts for notices and findings, striped tables and the
-three signal charts on one page.
+PDF uygulamanın görünümünü tekrarlar: kapak bandı, güven halkalı sonuç kartı,
+uyarılar ve bulgular için renkli kutular, çizgili tablolar ve tek sayfada üç
+sinyal grafiği.
 
-Long recordings are reduced before drawing: the waveform keeps the minimum
-and maximum of at most 2000 buckets, so peaks survive, and spectrogram and
-MFCC columns are averaged down to at most 1200. A 10-minute file otherwise
-has 13 million samples and 26 000 frames. The spectrogram's colour scale starts at its
-5th percentile and the MFCC scale leaves out coefficient 1, which is several
-times larger than the rest; otherwise both maps would be almost one colour.
+Uzun kayıtlar çizilmeden önce küçültülür: dalga formu en fazla 2000 aralığın
+en küçük ve en büyük değerini tutar (tepeler kaybolmasın diye), spektrogram ve
+MFCC sütunlarının ortalaması alınarak en fazla 1200 sütuna indirilir. Yoksa 10
+dakikalık bir dosyada 13 milyon örnek ve 26 000 çerçeve olurdu.
+Spektrogramın renk ölçeği %5'lik dilimden (5. yüzdelik) başlar; MFCC ölçeği
+ise diğerlerinden kat kat büyük olan 1. katsayıyı hesaba katmaz. Böyle
+yapılmasa iki harita da neredeyse tek renk görünürdü.
 
-The app caches the analysis by file content and model version (the model
-file's modification time), so a newly saved model is used at once.
-Microphone recordings are requested at 44 100 Hz, the rate of the training
-recordings.
+Uygulama analizi dosya içeriğine ve model sürümüne (model dosyasının
+değiştirilme zamanı) göre önbelleğe alır; böylece yeni kaydedilen bir model
+hemen kullanılır. Mikrofon kayıtları, eğitim kayıtlarının hızı olan 44 100
+Hz ile istenir.
 
-`tests/test_app.py` runs the real script headless with Streamlit's
-`AppTest`: it picks the example signal, analyses it and checks the summary,
-the SHA-256, the five tabs and both downloads. The usage guide for end users
-is [kullanim_kilavuzu.md](kullanim_kilavuzu.md).
+`tests/test_app.py` gerçek betiği Streamlit'in `AppTest` aracıyla ekransız
+çalıştırır: örnek sinyali seçer, analiz eder ve özeti, SHA-256 özetini, beş
+sekmeyi ve iki indirmeyi kontrol eder. Son kullanıcılar için kılavuz:
+[kullanim_kilavuzu.md](kullanim_kilavuzu.md).

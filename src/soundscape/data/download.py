@@ -1,17 +1,18 @@
-"""Download the TUT Acoustic Scenes 2017 development set (owner: Person 1).
+"""TUT Acoustic Scenes 2017 geliştirme veri setini indirme (sorumlu: 1. kişi).
 
-Only the clips of our five classes are fetched. The ten audio zips are read
-remotely with HTTP range requests, so about 3.6 GB is downloaded instead of
-10.7 GB. Every clip is checked against the CRC-32 stored in its zip, and the
-small metadata zips against the MD5 published by Zenodo.
+Yalnızca bizim beş sınıfımıza ait kayıtlar indirilir. On ses zip dosyası
+uzaktan, HTTP aralık (range) istekleriyle okunur; böylece 10,7 GB yerine
+yaklaşık 3,6 GB indirilir. Her kayıt zip içinde saklanan CRC-32 değeriyle,
+küçük metadata zip'leri de Zenodo'nun yayımladığı MD5 değeriyle doğrulanır.
 
-Zenodo limits the speed of a single connection (~0.25 MB/s measured), so
-clips are fetched over ``WORKERS`` parallel connections (~1.6 MB/s with 4).
+Zenodo tek bir bağlantının hızını sınırlıyor (ölçülen ~0,25 MB/sn); bu yüzden
+kayıtlar ``WORKERS`` kadar paralel bağlantıyla indirilir (4 bağlantıyla ~1,6 MB/sn).
 
-Run:  python -m soundscape.data.download
-Re-running resumes: clips already on disk with the right size are skipped.
+Çalıştırma:  python -m soundscape.data.download
+Yeniden çalıştırınca kaldığı yerden devam eder: diskte doğru boyutta olan
+kayıtlar atlanır.
 
-Dataset licence: non-commercial use only (see the EULA in the doc zip).
+Veri seti lisansı: yalnızca ticari olmayan kullanım (doc zip'indeki EULA'ya bakın).
 """
 
 from __future__ import annotations
@@ -43,21 +44,21 @@ ARCHIVE_DIR = RAW_DIR / "_archives"
 LOG_PATH = RAW_DIR / "download_log.json"
 
 USER_AGENT = "soundscape-ai-downloader/0.1"
-MAX_GROUP_BYTES = 64 << 20  # largest single range request
-TAIL_BYTES = 1 << 20  # end of a zip: central directory lives here
-WORKERS = 4  # parallel connections; more did not help in tests
+MAX_GROUP_BYTES = 64 << 20  # tek bir aralık isteğinin en büyük boyutu
+TAIL_BYTES = 1 << 20  # zip'in sonu: içindekiler listesi (merkezi dizin) burada
+WORKERS = 4  # paralel bağlantı sayısı; denemelerde daha fazlası hızlandırmadı
 
 
 # --- HTTP ------------------------------------------------------------------------
 def http_get(url: str, headers: dict[str, str] | None = None, retries: int = 6,
              timeout: float = 120) -> bytes:
-    """GET with retries and exponential back-off (honours HTTP 429 Retry-After)."""
+    """Hata olursa giderek artan bekleme süreleriyle yeniden deneyen GET (HTTP 429 Retry-After'a uyar)."""
     hdrs = {"User-Agent": USER_AGENT, **(headers or {})}
     for attempt in range(retries):
         try:
             with urlopen(Request(url, headers=hdrs), timeout=timeout) as resp:
                 if "Range" in hdrs and resp.status != 206:
-                    raise OSError(f"server ignored the range request (HTTP {resp.status})")
+                    raise OSError(f"sunucu aralık isteğini dikkate almadı (HTTP {resp.status})")
                 return resp.read()
         except HTTPError as exc:
             if exc.code not in (429, 500, 502, 503, 504) or attempt == retries - 1:
@@ -67,13 +68,13 @@ def http_get(url: str, headers: dict[str, str] | None = None, retries: int = 6,
             if attempt == retries - 1:
                 raise
             wait = 2 ** (attempt + 2)
-        print(f"  network problem, retrying in {wait:.0f} s...", flush=True)
+        print(f"  ağ sorunu, {wait:.0f} sn sonra yeniden deneniyor...", flush=True)
         time.sleep(wait)
-    raise RuntimeError("unreachable")
+    raise RuntimeError("buraya hiç ulaşılmamalı")
 
 
 def fetch_record() -> dict[str, dict]:
-    """File name -> {"size", "md5", "url"} from the Zenodo record."""
+    """Zenodo kaydından dosya adı -> {"size", "md5", "url"} sözlüğü."""
     record = json.loads(http_get(RECORD_URL))
     return {
         f["key"]: {
@@ -86,10 +87,10 @@ def fetch_record() -> dict[str, dict]:
 
 
 class RemoteFile(io.RawIOBase):
-    """Seekable, read-only view of a remote file built on HTTP range requests.
+    """Uzaktaki bir dosyanın, HTTP aralık istekleriyle kurulan salt okunur görünümü.
 
-    ``zipfile`` can open it like a local file; only the bytes actually read
-    are downloaded.
+    ``zipfile`` bunu yerel bir dosya gibi açabilir; yalnızca gerçekten okunan
+    baytlar indirilir.
     """
 
     MIN_FETCH = 256 << 10
@@ -117,10 +118,10 @@ class RemoteFile(io.RawIOBase):
         return self.pos
 
     def prefetch(self, start: int, end: int) -> None:
-        """Download bytes [start, end) in one request and keep them in memory."""
+        """[start, end) aralığındaki baytları tek istekte indirir ve bellekte tutar."""
         data = http_get(self.url, {"Range": f"bytes={start}-{end - 1}"})
         if len(data) != end - start:
-            raise OSError(f"expected {end - start} bytes, got {len(data)}")
+            raise OSError(f"{end - start} bayt bekleniyordu, {len(data)} bayt geldi")
         self.bytes_downloaded += len(data)
         self.n_requests += 1
         self._spans[start] = data
@@ -156,20 +157,20 @@ class RemoteFile(io.RawIOBase):
         return len(data)
 
 
-# --- Small files -----------------------------------------------------------------
+# --- Küçük dosyalar --------------------------------------------------------------
 def safe_extract(zip_path: Path, dest: Path) -> None:
-    """Extract a zip, refusing any member that would land outside ``dest``."""
+    """Zip'i açar; ``dest`` klasörünün dışına yazılacak her dosyayı reddeder."""
     dest = dest.resolve()
     with zipfile.ZipFile(zip_path) as zf:
         for member in zf.infolist():
             target = (dest / member.filename).resolve()
             if not target.is_relative_to(dest):
-                raise ValueError(f"unsafe path in {zip_path.name}: {member.filename}")
+                raise ValueError(f"{zip_path.name} içinde güvensiz yol: {member.filename}")
             zf.extract(member, dest)
 
 
 def download_metadata(record: dict[str, dict] | None = None) -> None:
-    """Fetch and unpack meta / error / doc zips (MD5-verified) into RAW_DIR."""
+    """meta / error / doc zip'lerini indirir (MD5 ile doğrulanmış) ve RAW_DIR içine açar."""
     record = record or fetch_record()
     ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
     for name in SMALL_FILES:
@@ -177,19 +178,19 @@ def download_metadata(record: dict[str, dict] | None = None) -> None:
         if not path.exists() or hashlib.md5(path.read_bytes()).hexdigest() != record[name]["md5"]:
             data = http_get(record[name]["url"])
             if hashlib.md5(data).hexdigest() != record[name]["md5"]:
-                raise OSError(f"MD5 mismatch for {name}")
+                raise OSError(f"{name} için MD5 uyuşmuyor")
             path.write_bytes(data)
         safe_extract(path, RAW_DIR)
         print(f"ok  {name}", flush=True)
 
 
-# --- Audio -----------------------------------------------------------------------
+# --- Ses kayıtları ---------------------------------------------------------------
 def extract_member(span: bytes, span_start: int, info: zipfile.ZipInfo) -> bytes:
-    """Decode one zip member from downloaded bytes and verify size and CRC-32."""
+    """İndirilen baytlardan zip içindeki bir dosyayı çözer; boyutunu ve CRC-32 değerini doğrular."""
     off = info.header_offset - span_start
     header = span[off : off + 30]
     if header[:4] != b"PK\x03\x04":
-        raise zipfile.BadZipFile(f"no local header for {info.filename}")
+        raise zipfile.BadZipFile(f"{info.filename} için yerel başlık yok")
     name_len, extra_len = struct.unpack("<HH", header[26:30])
     start = off + 30 + name_len + extra_len
     raw = span[start : start + info.compress_size]
@@ -198,20 +199,20 @@ def extract_member(span: bytes, span_start: int, info: zipfile.ZipInfo) -> bytes
     elif info.compress_type == zipfile.ZIP_DEFLATED:
         data = zlib.decompress(raw, -15)
     else:
-        raise NotImplementedError(f"compression {info.compress_type} in {info.filename}")
+        raise NotImplementedError(f"{info.filename} içinde desteklenmeyen sıkıştırma: {info.compress_type}")
     if len(data) != info.file_size or zlib.crc32(data) != info.CRC:
-        raise zipfile.BadZipFile(f"size/CRC mismatch for {info.filename}")
+        raise zipfile.BadZipFile(f"{info.filename} için boyut/CRC uyuşmuyor")
     return data
 
 
 def _fetch_group(url: str, group: list[tuple], attempts: int = 3) -> tuple[int, int]:
-    """Download one contiguous run of wanted members and write them to disk."""
+    """İstenen ve art arda duran kayıtlardan oluşan bir grubu indirir ve diske yazar."""
     start, end = group[0][1], group[-1][2]
     for attempt in range(attempts):
         span = http_get(url, {"Range": f"bytes={start}-{end - 1}"})
         try:
             if len(span) != end - start:
-                raise zipfile.BadZipFile(f"expected {end - start} bytes, got {len(span)}")
+                raise zipfile.BadZipFile(f"{end - start} bayt bekleniyordu, {len(span)} bayt geldi")
             for info, _, _, dest in group:
                 data = extract_member(span, start, info)
                 tmp = dest.with_name(dest.name + ".part")
@@ -221,23 +222,23 @@ def _fetch_group(url: str, group: list[tuple], attempts: int = 3) -> tuple[int, 
         except (zipfile.BadZipFile, zlib.error):
             if attempt == attempts - 1:
                 raise
-    raise RuntimeError("unreachable")
+    raise RuntimeError("buraya hiç ulaşılmamalı")
 
 
 def download_members(
     url: str, size: int, wanted: set[str], out_dir: Path, workers: int = WORKERS
 ) -> dict[str, int]:
-    """Copy the wanted clips (matched by file name) out of a remote zip."""
+    """Uzaktaki bir zip'ten istenen kayıtları (dosya adına göre eşleşen) çıkarıp kopyalar."""
     remote = RemoteFile(url, size)
     remote.prefetch(max(0, size - TAIL_BYTES), size)
-    with zipfile.ZipFile(remote) as zf:  # only the central directory is read here
+    with zipfile.ZipFile(remote) as zf:  # burada yalnızca içindekiler listesi okunur
         infos = sorted(zf.infolist(), key=lambda i: i.header_offset)
         ends = [i.header_offset for i in infos[1:]] + [zf.start_dir]
 
     stats = {"saved": 0, "skipped": 0, "bytes_downloaded": remote.bytes_downloaded, "requests": 1}
-    todo = []  # (info, start, end, dest)
+    todo = []  # (bilgi, başlangıç, bitiş, hedef dosya)
     for info, end in zip(infos, ends):
-        name = Path(info.filename).name  # never trust directories inside the zip
+        name = Path(info.filename).name  # zip içindeki klasör yollarına asla güvenme
         if info.is_dir() or name not in wanted:
             continue
         dest = out_dir / name
@@ -246,7 +247,7 @@ def download_members(
             continue
         todo.append((info, info.header_offset, end, dest))
 
-    groups: list[list[tuple]] = []  # neighbouring clips -> one request
+    groups: list[list[tuple]] = []  # yan yana duran kayıtlar -> tek istek
     for item in todo:
         if groups and groups[-1][-1][2] == item[1] and item[2] - groups[-1][0][1] <= MAX_GROUP_BYTES:
             groups[-1].append(item)
@@ -259,31 +260,31 @@ def download_members(
         for done, future in enumerate(as_completed(futures), 1):
             try:
                 n_clips, n_bytes = future.result()
-            except Exception as exc:  # keep going; a re-run resumes the gaps
+            except Exception as exc:  # devam et; yeniden çalıştırınca eksikler tamamlanır
                 stats["failed"] = stats.get("failed", 0) + 1
-                print(f"  group failed ({type(exc).__name__}: {exc})", flush=True)
+                print(f"  grup indirilemedi ({type(exc).__name__}: {exc})", flush=True)
                 continue
             stats["saved"] += n_clips
             stats["bytes_downloaded"] += n_bytes
             stats["requests"] += 1
             if done % 10 == 0 or done == len(futures):
                 rate = stats["bytes_downloaded"] / 1e6 / max(time.perf_counter() - started, 1e-9)
-                print(f"  {stats['saved']}/{len(todo)} clips, "
-                      f"{stats['bytes_downloaded'] / 1e9:.2f} GB, {rate:.2f} MB/s", flush=True)
+                print(f"  {stats['saved']}/{len(todo)} kayıt, "
+                      f"{stats['bytes_downloaded'] / 1e9:.2f} GB, {rate:.2f} MB/sn", flush=True)
     if stats["skipped"]:
-        print(f"  {stats['skipped']} clips already on disk", flush=True)
+        print(f"  {stats['skipped']} kayıt zaten diskte", flush=True)
     return stats
 
 
 def download_dataset(classes: list[str] = CLASSES) -> dict:
-    """Metadata + the audio clips of ``classes``. Returns a summary (also logged)."""
-    from soundscape.data.organize import read_meta  # avoid import cycle
+    """Metadata ve ``classes`` sınıflarının ses kayıtları. Bir özet döndürür (özet dosyaya da yazılır)."""
+    from soundscape.data.organize import read_meta  # döngüsel içe aktarmayı önlemek için burada
 
     record = fetch_record()
     download_metadata(record)
     meta = read_meta(TUT_DIR / "meta.txt")
     wanted = set(meta.loc[meta["label"].isin(classes), "file"].map(lambda p: Path(p).name))
-    print(f"{len(wanted)} clips wanted for {len(classes)} classes", flush=True)
+    print(f"{len(classes)} sınıf için {len(wanted)} kayıt indirilecek", flush=True)
 
     audio_dir = TUT_DIR / "audio"
     audio_dir.mkdir(parents=True, exist_ok=True)
@@ -294,7 +295,7 @@ def download_dataset(classes: list[str] = CLASSES) -> dict:
 
     missing = sorted(w for w in wanted if not (audio_dir / w).exists())
     if missing:
-        print(f"{len(missing)} clips missing: run this command again to resume", flush=True)
+        print(f"{len(missing)} kayıt eksik: devam etmek için bu komutu yeniden çalıştırın", flush=True)
     summary = {
         "source": f"https://doi.org/10.5281/zenodo.{RECORD_ID}",
         "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -305,8 +306,8 @@ def download_dataset(classes: list[str] = CLASSES) -> dict:
         "per_zip": per_zip,
     }
     LOG_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"done: {len(wanted) - len(missing)}/{len(wanted)} clips, "
-          f"{summary['bytes_downloaded'] / 1e9:.2f} GB downloaded", flush=True)
+    print(f"bitti: {len(wanted) - len(missing)}/{len(wanted)} kayıt, "
+          f"{summary['bytes_downloaded'] / 1e9:.2f} GB indirildi", flush=True)
     return summary
 
 

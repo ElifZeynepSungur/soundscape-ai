@@ -1,9 +1,9 @@
-"""Feature extraction (owner: Person 1).
+"""Özellik çıkarma (sorumlu: 1. kişi).
 
-CONTRACT: ``extract_features`` is the ONLY function that turns audio into a
-model input, used both in training and in the app. If you change it, bump
-``FEATURE_VERSION``: models trained on the old version will then refuse to
-load instead of silently giving wrong predictions.
+SÖZLEŞME: sesi modelin girdisine çeviren TEK fonksiyon ``extract_features``.
+Hem eğitimde hem uygulamada bu kullanılır. Bu fonksiyon değişirse
+``FEATURE_VERSION`` artırılmalı: eski sürümle eğitilmiş modeller o zaman
+sessizce yanlış tahmin vermek yerine hiç yüklenmez.
 """
 
 from __future__ import annotations
@@ -14,16 +14,16 @@ import numpy as np
 FEATURE_VERSION = "v1"
 N_MFCC = 40
 N_MELS = 128
-N_CONTRAST_BANDS = 6  # spectral_contrast returns n_bands + 1 rows
+N_CONTRAST_BANDS = 6  # spectral_contrast, bant sayısının bir fazlası kadar satır verir
 
 
 def mfcc(y: np.ndarray, sr: int, n_mfcc: int = N_MFCC) -> np.ndarray:
-    """MFCC matrix, shape (n_mfcc, frames). Also used for the app's MFCC plot."""
+    """MFCC matrisi, boyutu (n_mfcc, çerçeve sayısı). Uygulamadaki MFCC grafiği de bunu kullanır."""
     return librosa.feature.mfcc(y=y, sr=sr, n_mfcc=n_mfcc)
 
 
 def log_mel_spectrogram(y: np.ndarray, sr: int, n_mels: int = N_MELS) -> np.ndarray:
-    """Log-Mel spectrogram in dB, shape (n_mels, frames). For plots and the CNN."""
+    """dB cinsinden log-Mel spektrogram, boyutu (n_mels, çerçeve sayısı). Grafikler ve CNN için."""
     mel = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=n_mels)
     return librosa.power_to_db(mel, ref=np.max)
 
@@ -38,9 +38,9 @@ def _frame_feature_names() -> list[str]:
 
 
 def feature_names() -> list[str]:
-    """Names of the vector returned by ``extract_features``, in order.
+    """``extract_features`` sonucundaki her değerin adı, aynı sırayla.
 
-    Useful for Random Forest feature importances.
+    Random Forest'ın hangi özelliğe ne kadar önem verdiğini göstermek için işe yarar.
     """
     frame_names = _frame_feature_names()
     return [f"{n}_mean" for n in frame_names] + [f"{n}_std" for n in frame_names]
@@ -50,10 +50,10 @@ FEATURE_DIM = len(feature_names())
 
 
 def extract_features(y: np.ndarray, sr: int) -> np.ndarray:
-    """Fixed-size feature vector (``FEATURE_DIM``,) for one clip.
+    """Bir pencere için sabit uzunlukta (``FEATURE_DIM``,) özellik vektörü.
 
-    Frame-level features are summarised by their mean and standard deviation
-    over time, so clips of any length give vectors of the same size.
+    Her çerçevede ölçülen özellikler zaman boyunca ortalama ve standart
+    sapmayla özetlenir; böylece her uzunluktaki pencere aynı boyutta vektör verir.
     """
     m = mfcc(y, sr)
     frames = np.vstack(

@@ -80,7 +80,7 @@ def test_feature_version_mismatch_is_refused(tiny_model):
     bundle = joblib.load(tiny_model)
     bundle["feature_version"] = "v0"
     joblib.dump(bundle, tiny_model)
-    with pytest.raises(ValueError, match="Retrain"):
+    with pytest.raises(ValueError, match="yeniden eğitin"):
         load_model_bundle(tiny_model)
 
 
@@ -88,8 +88,8 @@ def test_feature_version_mismatch_is_refused(tiny_model):
     ("probs", "expected"),
     [
         ({"a": 0.9, "b": 0.1}, False),
-        ({"a": 0.45, "b": 0.05, "c": 0.5}, True),  # top-2 too close
-        ({"a": 0.4, "b": 0.2, "c": 0.2, "d": 0.2}, True),  # top too low
+        ({"a": 0.45, "b": 0.05, "c": 0.5}, True),  # ilk iki skor birbirine çok yakın
+        ({"a": 0.4, "b": 0.2, "c": 0.2, "d": 0.2}, True),  # en yüksek skor çok düşük
     ],
 )
 def test_is_uncertain(probs, expected):
@@ -104,4 +104,4 @@ def test_model_info(tmp_path, tiny_model):
     info = model_info(tmp_path / "named.joblib")
     assert info["is_demo"] is False and info["classes"] == sorted(CLASSES)
     assert (info["model_name"], info["accuracy"]) == ("Lojistik regresyon", 0.9)
-    assert "pipeline" not in info and "params" not in info  # only short scalar extras
+    assert "pipeline" not in info and "params" not in info  # yalnızca kısa, tek değerli ek bilgiler

@@ -1,1 +1,1 @@
-"""Look of the Streamlit app: stylesheet and HTML components (owner: Person 3)."""
+"""Streamlit uygulamasının görünümü: stil dosyası ve HTML bileşenleri (sorumlu: 3. kişi)."""

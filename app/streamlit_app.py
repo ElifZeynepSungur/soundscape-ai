@@ -1,14 +1,14 @@
-"""SoundScape AI: Streamlit user interface (owner: Person 3).
+"""SoundScape AI: Streamlit kullanıcı arayüzü (sorumlu: 3. kişi).
 
-Run from the repository root:  streamlit run app/streamlit_app.py
+Proje klasöründen çalıştırma:  streamlit run app/streamlit_app.py
 
-Flow: a file upload, a microphone recording or a synthetic example
--> ``soundscape.engine.analyze_bytes`` (integrity, metadata, forensics,
-quality, spectrum, prediction) -> result card and tabs -> PDF / JSON report.
+Akış: dosya yükleme, mikrofon kaydı ya da yapay örnek ses
+-> ``soundscape.engine.analyze_bytes`` (bütünlük, metadata, adli inceleme,
+kalite, spektrum, tahmin) -> sonuç kartı ve sekmeler -> PDF / JSON rapor.
 
-The look lives in ``soundscape.ui`` (stylesheet and HTML components), the
-wording in ``soundscape.report.presentation`` and the charts in
-``soundscape.report.plots``; this file only arranges the page.
+Görünüm ``soundscape.ui`` içinde (stil dosyası ve HTML parçaları), yazılar
+``soundscape.report.presentation`` içinde, grafikler
+``soundscape.report.plots`` içindedir; bu dosya yalnızca sayfayı düzenler.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ LOGO = ROOT / "app" / "assets" / "logo.svg"
 SOURCE_FILE = "📁 Dosya yükle"
 SOURCE_MIC = "🎙️ Mikrofonla kaydet"
 SOURCE_EXAMPLE = "🧪 Örnek sinyal"
-RECORD_SAMPLE_RATE = 44_100  # the training recordings were made at 44.1 kHz
+RECORD_SAMPLE_RATE = 44_100  # eğitim kayıtları 44,1 kHz ile alınmıştı
 PLOT_CONFIG = {"displaylogo": False}
 
 st.set_page_config(page_title="SoundScape AI", page_icon="🎧", layout="wide")
@@ -64,10 +64,10 @@ def html(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
 
 
-# --- Cached work -------------------------------------------------------------------
+# --- Önbelleğe alınan işler ---------------------------------------------------------
 @st.cache_data(show_spinner=False, max_entries=6)
 def analyze(data: bytes, file_name: str, model_version: str) -> AnalysisResult:
-    """Full analysis; ``model_version`` is in the key so a new model is picked up."""
+    """Bütün analiz; ``model_version`` önbellek anahtarında olduğu için yeni model gelince sonuç yenilenir."""
     return analyze_bytes(data, file_name)
 
 
@@ -87,8 +87,8 @@ def pdf_report(sha256: str, model_version: str, _result: AnalysisResult) -> byte
 
 @st.cache_data(show_spinner=False)
 def example_wav(seconds: float = 15.0, sr: int = RECORD_SAMPLE_RATE) -> bytes:
-    """A synthetic test signal: low rumble, broadband hiss, a hum and short beeps.
-    It is NOT a recording of a real place."""
+    """Yapay bir deneme sinyali: alçak uğultu, geniş bantlı hışırtı, bir vızıltı ve kısa bip sesleri.
+    Gerçek bir yerin kaydı DEĞİLDİR."""
     rng = np.random.default_rng(2204)
     t = np.arange(int(seconds * sr)) / sr
     rumble = lfilter([1.0], [1.0, -0.995], rng.standard_normal(t.size)) * 0.004
@@ -107,7 +107,7 @@ def safe_stem(file_name: str) -> str:
 
 def table(rows: list[tuple[str, str]], columns: tuple[str, str]) -> None:
     st.dataframe(pd.DataFrame(rows, columns=list(columns)), hide_index=True,
-                 height=35 * (len(rows) + 1) + 3)  # every row visible, no inner scrollbar
+                 height=35 * (len(rows) + 1) + 3)  # bütün satırlar görünsün, iç kaydırma çubuğu çıkmasın
 
 
 def chart(fig, caption: str = "") -> None:
@@ -117,7 +117,7 @@ def chart(fig, caption: str = "") -> None:
             st.caption(caption)
 
 
-# --- Sidebar -----------------------------------------------------------------------
+# --- Kenar çubuğu ------------------------------------------------------------------
 def sidebar() -> dict:
     st.logo(str(LOGO), size="large")
     with st.sidebar:
@@ -128,7 +128,7 @@ def sidebar() -> dict:
         error = None
         try:
             info = model_info()
-        except Exception as exc:  # e.g. trained on another feature version
+        except Exception as exc:  # örneğin başka bir özellik sürümüyle eğitilmiş model
             info, error = {"is_demo": True, "version": "broken"}, exc
         html(ui.model_status(info))
         if error is not None:
@@ -155,9 +155,9 @@ def sidebar() -> dict:
     return info
 
 
-# --- Input -------------------------------------------------------------------------
+# --- Ses girişi ---------------------------------------------------------------------
 def get_input() -> tuple[bytes, str] | None:
-    """The chosen sound as (bytes, file name), or None while nothing is given."""
+    """Seçilen ses (baytlar, dosya adı) olarak; henüz ses verilmediyse None."""
     html(ui.section("🎧", "Sesi verin", "Dosya yükleyin, mikrofonla kaydedin ya da örnek sinyali deneyin"))
     source = st.radio("Ses kaynağı", [SOURCE_FILE, SOURCE_MIC, SOURCE_EXAMPLE], horizontal=True,
                       label_visibility="collapsed")
@@ -192,7 +192,7 @@ def welcome() -> None:
     html(ui.pipeline())
 
 
-# --- Results -----------------------------------------------------------------------
+# --- Sonuçlar -----------------------------------------------------------------------
 def summary(result: AnalysisResult) -> None:
     pred = result.prediction
     meta = result.metadata
@@ -296,7 +296,7 @@ def tab_report(result: AnalysisResult, model_version: str) -> None:
                            width="stretch")
 
 
-# --- Page --------------------------------------------------------------------------
+# --- Sayfa -------------------------------------------------------------------------
 html(f"<style>{CSS}{uploader_css(SUPPORTED_EXTENSIONS, st.get_option('server.maxUploadSize'))}</style>")
 info = sidebar()
 html(ui.header())
