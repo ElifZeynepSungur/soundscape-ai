@@ -1,20 +1,21 @@
-"""Prediction engine (owner: Person 2, used by Person 3's app).
+"""Tahmin motoru (sorumlu: 2. kişi; 3. kişinin uygulaması kullanır).
 
-CONTRACT: ``predict`` / ``predict_signal`` return
+SÖZLEŞME: ``predict`` / ``predict_signal`` şunu döndürür:
 
     {
-        "label": "office",                      # internal class label
-        "confidence": 0.81,                     # probability of that label
-        "probabilities": {"office": 0.81, ...}, # every class, sums to 1
-        "uncertain": False,                     # low-confidence warning
-        "is_demo": False,                       # True until a model is trained
-        "n_clips": 3,                           # 10 s windows analysed
-        "clip_probabilities": [[...], ...],     # per window, for a timeline
-        "elapsed_seconds": 0.42,                # feature extraction + inference
+        "label": "office",                      # koddaki sınıf etiketi
+        "confidence": 0.81,                     # o etiketin olasılığı (güven)
+        "probabilities": {"office": 0.81, ...}, # her sınıfın olasılığı, toplamı 1
+        "uncertain": False,                     # düşük güven uyarısı
+        "is_demo": False,                       # model eğitilene kadar True
+        "n_clips": 3,                           # incelenen 10 sn'lik pencere sayısı
+        "clip_probabilities": [[...], ...],     # her pencerenin olasılıkları, zaman çizelgesi için
+        "elapsed_seconds": 0.42,                # özellik çıkarma + tahmin süresi
     }
 
-Until ``models/best_model.joblib`` exists, a DemoModel returns repeatable
-pseudo-random scores so the app can be built and tested in parallel.
+``models/best_model.joblib`` oluşana kadar DemoModel, her seferinde aynı çıkan
+rastgele görünümlü skorlar verir; böylece uygulama model beklenmeden
+geliştirilip test edilebilir.
 """
 
 from __future__ import annotations
@@ -40,12 +41,13 @@ from soundscape.config import (
 )
 
 
-# --- Model bundle I/O ----------------------------------------------------------
+# --- Model dosyasını kaydetme ve yükleme --------------------------------------
 def save_model_bundle(pipeline: Any, path: str | Path = DEFAULT_MODEL_PATH, **extra: Any) -> Path:
-    """Save a fitted scikit-learn pipeline (scaler INSIDE it) with its context.
+    """Eğitilmiş bir scikit-learn pipeline'ını (ölçekleyici İÇİNDE) bağlam bilgileriyle kaydeder.
 
-    Class order is taken from ``pipeline.classes_`` so it always matches the
-    columns of ``predict_proba``. ``extra`` can hold e.g. metrics or params.
+    Sınıf sırası ``pipeline.classes_`` içinden alınır; böylece her zaman
+    ``predict_proba`` sütunlarıyla aynı olur. ``extra`` ile örneğin başarı
+    ölçüleri ya da parametreler de eklenebilir.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,23 +63,23 @@ def save_model_bundle(pipeline: Any, path: str | Path = DEFAULT_MODEL_PATH, **ex
 
 
 def load_model_bundle(path: str | Path) -> dict[str, Any]:
-    """Load a bundle and refuse it if it was trained on other features."""
+    """Model dosyasını yükler; başka özelliklerle eğitilmişse reddeder."""
     bundle = joblib.load(path)
     if bundle.get("feature_version") != FEATURE_VERSION:
         raise ValueError(
-            f"Model features '{bundle.get('feature_version')}' do not match "
-            f"code features '{FEATURE_VERSION}'. Retrain the model."
+            f"Modelin özellik sürümü '{bundle.get('feature_version')}', kodun özellik "
+            f"sürümü '{FEATURE_VERSION}' ile uyuşmuyor. Modeli yeniden eğitin."
         )
     return bundle
 
 
 @lru_cache(maxsize=4)
 def _load_cached(path_str: str, _mtime: float) -> dict[str, Any]:
-    return load_model_bundle(path_str)  # mtime in the key -> reload after retraining
+    return load_model_bundle(path_str)  # değişiklik zamanı anahtarda -> yeniden eğitilince model yeniden yüklenir
 
 
 class DemoModel:
-    """Stand-in until a real model is trained. Scores are NOT meaningful."""
+    """Gerçek model eğitilene kadar onun yerine geçer. Skorlar anlamlı DEĞİLDİR."""
 
     classes_ = list(CLASSES)
 
@@ -90,7 +92,7 @@ class DemoModel:
 
 
 def get_model(model_path: str | Path | None = None) -> tuple[Any, list[str], bool]:
-    """Return ``(model, classes, is_demo)``."""
+    """``(model, sınıflar, demo_mu)`` döndürür."""
     path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
     if not path.exists():
         return DemoModel(), list(CLASSES), True
@@ -98,13 +100,39 @@ def get_model(model_path: str | Path | None = None) -> tuple[Any, list[str], boo
     return bundle["pipeline"], bundle["classes"], False
 
 
-# --- Prediction ----------------------------------------------------------------
+def model_info(model_path: str | Path | None = None) -> dict[str, Any]:
+    """Uygulamanın model hakkında gösterdiği bilgiler (pipeline'ın kendisi hariç).
+
+    Her zaman ``is_demo``, ``path`` ve ``version`` (dosya değişince değişir)
+    döner; eğitilmiş bir model için ayrıca ``classes`` ve model dosyasındaki
+    kısa açıklayıcı ek bilgiler, örneğin ``save_model_bundle(pipe,
+    model_name="SVM", accuracy=0.91)``. Başka özelliklerle eğitilmiş bir
+    model için ``ValueError`` fırlatır.
+    """
+    path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
+    if not path.exists():
+        return {"is_demo": True, "path": str(path), "version": "demo"}
+    mtime = path.stat().st_mtime
+    bundle = _load_cached(str(path), mtime)
+    info: dict[str, Any] = {
+        "is_demo": False,
+        "path": str(path),
+        "version": f"{mtime:.0f}",
+        "classes": list(bundle["classes"]),
+    }
+    for key, value in bundle.items():
+        if key not in info and isinstance(value, (str, int, float, bool)):
+            info[key] = value
+    return info
+
+
+# --- Tahmin -------------------------------------------------------------------
 def is_uncertain(
     probabilities: dict[str, float],
     min_confidence: float = MIN_CONFIDENCE,
     min_margin: float = MIN_MARGIN,
 ) -> bool:
-    """Low confidence: top score too low, or top two too close."""
+    """Düşük güven: en yüksek skor çok düşük ya da ilk iki skor birbirine çok yakın."""
     top = sorted(probabilities.values(), reverse=True)
     margin = top[0] - (top[1] if len(top) > 1 else 0.0)
     return top[0] < min_confidence or margin < min_margin
@@ -113,7 +141,7 @@ def is_uncertain(
 def predict_signal(
     y: np.ndarray, sr: int, model_path: str | Path | None = None
 ) -> dict[str, Any]:
-    """Predict the scene of an already loaded signal (see module docstring)."""
+    """Daha önce yüklenmiş bir sinyalin ortamını tahmin eder (bkz. modül açıklaması)."""
     start = time.perf_counter()
     if sr != SAMPLE_RATE:
         y = librosa.resample(y, orig_sr=sr, target_sr=SAMPLE_RATE)
@@ -140,6 +168,6 @@ def predict_signal(
 
 
 def predict(path: str | Path, model_path: str | Path | None = None) -> dict[str, Any]:
-    """Load a file and predict its scene. Raises ``AudioError`` for bad files."""
+    """Bir dosyayı yükler ve ortamını tahmin eder. Bozuk dosyalarda ``AudioError`` fırlatır."""
     y, sr = load_audio(path)
     return predict_signal(y, sr, model_path)

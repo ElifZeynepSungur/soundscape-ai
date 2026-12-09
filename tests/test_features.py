@@ -38,4 +38,4 @@ def test_features_differ_between_sounds():
 def test_log_mel_shape():
     S = log_mel_spectrogram(synth("sine"), SAMPLE_RATE)
     assert S.shape[0] == N_MELS
-    assert S.max() <= 0.0  # dB relative to the maximum
+    assert S.max() <= 0.0  # en büyük değere göre dB

@@ -1,13 +1,14 @@
-"""Signal-level statistics and quality flags (owner: Person 1).
+"""Sinyal seviyesi istatistikleri ve kalite uyarıları (sorumlu: 1. kişi).
 
-Run on the signal at its NATIVE sample rate: resampling changes peaks and
-hides clipping.
+Sinyalin KENDİ örnekleme hızında çalıştırılır: hız dönüştürme tepe
+değerlerini değiştirir ve kırpılmayı gizler.
 
-Thresholds are calibrated on 253 TUT 2017 originals of our classes. Quiet
-scenes are genuinely quiet: median RMS is about -62 dBFS for office and
--61 dBFS for forest (city centre: -37), the quietest clip is -71.5 dBFS and
-no 50 ms frame of any clip falls below -80 dBFS. Flags therefore fire only
-outside that range, so a normal quiet office is not reported as a defect.
+Eşikler, sınıflarımıza ait 253 özgün TUT 2017 kaydına göre ayarlandı. Sessiz
+ortamlar gerçekten sessiz: ortalama seviyenin (RMS) ortancası ofiste yaklaşık
+-62 dBFS, ormanda -61 dBFS (şehir merkezinde -37). En sessiz kayıt -71,5 dBFS
+ve hiçbir kaydın hiçbir 50 ms'lik parçası -80 dBFS'nin altına inmiyor. Bu
+yüzden uyarılar yalnızca bu aralığın dışında çıkar; normal, sessiz bir ofis
+kaydı kusurlu sayılmaz.
 """
 
 from __future__ import annotations
@@ -15,9 +16,9 @@ from __future__ import annotations
 import numpy as np
 
 EPS = 1e-12
-CLIP_LEVEL = 0.999  # |sample| at or above this counts as clipped
-SILENCE_DBFS = -80.0  # 50 ms frames quieter than this count as silent
-VERY_QUIET_DBFS = -75.0  # overall RMS below the quietest training clip
+CLIP_LEVEL = 0.999  # mutlak değeri bu ya da üstünde olan örnek kırpılmış sayılır
+SILENCE_DBFS = -80.0  # bundan sessiz 50 ms'lik parçalar sessiz sayılır
+VERY_QUIET_DBFS = -75.0  # genel seviye, eğitimdeki en sessiz kayıttan da düşük
 FRAME_SECONDS = 0.05
 
 
@@ -26,7 +27,7 @@ def _dbfs(x: float) -> float:
 
 
 def signal_stats(y: np.ndarray, sr: int) -> dict[str, float]:
-    """Level, dynamics and defects of a mono signal (values in dBFS where relevant)."""
+    """Tek kanallı sinyalin seviyesi, dinamiği ve kusurları (gereken yerde dBFS cinsinden)."""
     y = np.asarray(y, dtype=np.float64)
     peak = float(np.max(np.abs(y))) if y.size else 0.0
     rms = float(np.sqrt(np.mean(y**2))) if y.size else 0.0
@@ -52,7 +53,7 @@ def signal_stats(y: np.ndarray, sr: int) -> dict[str, float]:
 
 
 def quality_flags(stats: dict[str, float]) -> list[dict[str, str]]:
-    """Human-readable warnings (Turkish, shown in the app) for ``signal_stats``."""
+    """``signal_stats`` sonucuna göre okunabilir uyarılar (Türkçe, uygulamada gösterilir)."""
     flags = []
     if stats["clipping_ratio"] > 0.001:
         flags.append({

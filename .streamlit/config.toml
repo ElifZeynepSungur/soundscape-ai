@@ -1,0 +1,18 @@
+# Streamlit ayarları; uygulama proje klasöründen başlatıldığında okunur
+# (hem kendi bilgisayarımızda hem Streamlit Community Cloud'da).
+
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f6fa"
+textColor = "#191919"
+
+[server]
+maxUploadSize = 200  # MB
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

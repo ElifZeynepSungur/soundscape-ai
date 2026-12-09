@@ -1,26 +1,26 @@
-# Core
+# Temel kütüphaneler
 numpy>=1.26
 scipy>=1.11
 pandas>=2.1
 joblib>=1.3
 
-# Audio
+# Ses işleme
 librosa>=0.10.2
 soundfile>=0.12
 mutagen>=1.47
 
-# Machine learning
+# Makine öğrenmesi
 scikit-learn>=1.4
 
-# Visualisation & app
+# Görselleştirme ve uygulama
 matplotlib>=3.8
 plotly>=5.20
-streamlit>=1.40
+streamlit>=1.50        # düğmelerde width= için; görünüm 1.68 ile denendi
 
-# Reporting
-fpdf2>=2.7
+# Raporlama
+fpdf2>=2.9            # PDF'teki renk geçişleri ve tablo biçimleri için
 
-# Testing
+# Test
 pytest>=8.0
 
-# Optional (Phase 3, CNN): install separately -> pip install torch
+# İsteğe bağlı (3. aşama, CNN): ayrıca kurulur -> pip install torch

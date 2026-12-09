@@ -24,7 +24,7 @@ def finding_codes(path, **kwargs):
 
 
 def insert_chunk(path, chunk_id: bytes, payload: bytes) -> None:
-    """Insert a RIFF chunk right after the WAVE header and fix the RIFF size."""
+    """WAVE başlığının hemen arkasına bir RIFF bölümü ekler ve RIFF boyutunu düzeltir."""
     data = path.read_bytes()
     chunk = chunk_id + struct.pack("<I", len(payload)) + payload + (b"\0" if len(payload) % 2 else b"")
     new = data[:12] + chunk + data[12:]
@@ -87,7 +87,7 @@ def test_read_metadata_reports_unreadable_file(tmp_path):
     assert {"unreadable_header", "unknown_signature"} <= finding_codes(bad)
 
 
-# --- Forensic checks ------------------------------------------------------------------
+# --- Adli kontroller -----------------------------------------------------------------
 def test_clean_wav_has_no_findings(make_wav):
     path = make_wav()
     assert detect_container(path) == "wav"
@@ -133,7 +133,7 @@ def test_bext_origin_is_read(make_wav):
     assert riff["bext"]["originator"] == "ZOOM H5"
     assert riff["bext"]["origination_date"] == "2026-05-01"
     assert "bext_origin" in finding_codes(path)
-    assert sf.info(str(path)).samplerate == 44_100  # still a valid WAV
+    assert sf.info(str(path)).samplerate == 44_100  # hâlâ geçerli bir WAV
 
 
 def test_unusual_sample_rate(tmp_path):

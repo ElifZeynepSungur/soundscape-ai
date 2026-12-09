@@ -6,25 +6,25 @@ __pycache__/
 .venv/
 venv/
 
-# Data: never commit the dataset
+# Veri: veri seti asla depoya eklenmez
 data/raw/*
 data/processed/*
 data/features/*
 !data/**/.gitkeep
 data/manifest.csv
 
-# Models: commit only the final small model if the team decides to
+# Modeller: yalnızca ekip karar verirse son küçük model eklenir
 models/*
 !models/.gitkeep
 
-# Notebooks
+# Jupyter defterleri
 .ipynb_checkpoints/
 
-# Editors / OS / local tooling
+# Editörler / işletim sistemi / yerel araçlar
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 
-# Streamlit secrets
+# Streamlit gizli ayarları
 .streamlit/secrets.toml
