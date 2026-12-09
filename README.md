@@ -15,10 +15,11 @@ it was recorded in:
 > SoundScape AI estimates an environment *type*. It does not determine a
 > geographic location or an address.
 
-**Status:** the data pipeline, audio processing, forensics and the analysis
-engine are implemented and tested (see [docs/technical.md](docs/technical.md)).
-Model training, the full interface and the PDF report are open tasks. Until
-a model is trained the app runs in **demo mode** with meaningless scores.
+**Status:** the data pipeline, audio processing, forensics, the analysis
+engine and the application (charts, microphone recording, PDF report) are
+implemented and tested (see [docs/technical.md](docs/technical.md)). Model
+training is the open task: until a model is trained the app runs in **demo
+mode** with meaningless scores.
 
 ## Quick start
 
@@ -31,6 +32,23 @@ streamlit run app/streamlit_app.py
 ```
 
 Python 3.12 is used in CI. The optional CNN needs `pip install torch`.
+
+## The application
+
+Open http://localhost:8501 after `streamlit run`. A sound comes from a file
+upload (WAV, MP3, FLAC, OGG), a microphone recording or a built-in synthetic
+example. The app then shows:
+
+- the predicted environment, its confidence and an uncertainty warning;
+- the probability of every class and, for long recordings, per 10 s window;
+- waveform, log-Mel spectrogram and MFCC charts;
+- SHA-256, technical metadata and embedded tags;
+- forensic findings, recording quality, level and frequency summary;
+- a PDF report and the raw results as JSON.
+
+The user guide, in Turkish, covers every screen, the error messages,
+connecting a trained model and publishing the app on Streamlit Community
+Cloud: [docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md).
 
 ## Pipeline
 
@@ -77,7 +95,9 @@ recordings. Measuring that gap is part of the evaluation.
 
 ```
 soundscape-ai/
-├── app/streamlit_app.py        # user interface
+├── app/streamlit_app.py        # user interface (page layout only)
+├── app/assets/logo.svg         # logo
+├── .streamlit/config.toml      # theme and upload limit
 ├── src/soundscape/
 │   ├── config.py               # shared constants: sample rate, classes, thresholds
 │   ├── engine.py               # one call = full analysis of a file
@@ -85,8 +105,9 @@ soundscape-ai/
 │   ├── forensics/              # integrity (SHA-256), metadata + forensic findings
 │   ├── data/                   # download, organize, validate, features_table
 │   ├── models/                 # train.py, evaluate.py, predict.py
-│   └── report/                 # pdf_report.py
-├── docs/                       # technical documentation, dataset report
+│   ├── report/                 # presentation (Turkish wording), plots, pdf_report
+│   └── ui/                     # look of the app: stylesheet and HTML components
+├── docs/                       # technical documentation, user guide, dataset report
 ├── tests/                      # pytest, synthetic audio only
 ├── data/                       # raw/ processed/ features/ (git-ignored)
 ├── models/                     # trained model (git-ignored)
@@ -109,8 +130,11 @@ as a team.
 | `forensic_findings(meta, cutoff_hz)` | `forensics.metadata` | list of `{code, severity, message}` |
 | `stft_spectrogram(y, sr)` / `fft_spectrum(y, sr)` | `audio.spectral` | axes + dB matrix / spectrum for plots |
 | `analyze_file(path)` | `engine` | `AnalysisResult`: everything above + prediction, `to_json()` |
+| `analyze_bytes(data, file_name)` | `engine` | the same for an upload or a recording held in memory |
+| `build_pdf_report(result)` | `report.pdf_report` | PDF bytes of an `AnalysisResult` |
 | `save_feature_table` / `load_feature_table` | `data.features_table` | `features.npz` with X, y, groups, folds, paths |
-| `save_model_bundle(pipeline)` | `models.predict` | `models/best_model.joblib` |
+| `save_model_bundle(pipeline, **extra)` | `models.predict` | `models/best_model.joblib`; short extras (e.g. `model_name`, `accuracy`) appear in the app |
+| `model_info()` | `models.predict` | demo or trained, plus those extras |
 | `predict(path)` / `predict_signal(y, sr)` | `models.predict` | `label`, `confidence`, `probabilities`, `uncertain`, `is_demo`, ... |
 
 Changing `extract_features` requires bumping `FEATURE_VERSION`; models
@@ -142,7 +166,7 @@ Open tasks are marked `TODO(Person N)` in the code.
 - [x] Basic interface and prediction (demo mode)
 
 **Phase 2: professional**
-- [ ] Waveform, spectrogram and MFCC plots in the app
+- [x] Waveform, spectrogram and MFCC plots in the app
 - [x] Metadata analysis, forensic findings and SHA-256 integrity
 - [x] Modular analysis engine
 - [ ] Model comparison and error analysis
@@ -152,10 +176,10 @@ Open tasks are marked `TODO(Person N)` in the code.
 
 **Phase 3: if time allows**
 - [ ] CNN on log-Mel spectrograms
-- [ ] Microphone recording
-- [ ] PDF analysis report
+- [x] Microphone recording
+- [x] PDF analysis report
 - [ ] Docker
-- [ ] Online demo (Streamlit Community Cloud)
+- [ ] Online demo (Streamlit Community Cloud): the app is ready, see the user guide
 
 ## Limitations
 
@@ -163,3 +187,5 @@ Open tasks are marked `TODO(Person N)` in the code.
   low-confidence warning.
 - Uploaded files are written to a temporary file for decoding and deleted
   immediately.
+- Microphone recordings differ from the training recordings (phone and laptop
+  microphones, automatic gain control), which can lower accuracy.

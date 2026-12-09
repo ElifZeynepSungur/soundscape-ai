@@ -98,6 +98,32 @@ def get_model(model_path: str | Path | None = None) -> tuple[Any, list[str], boo
     return bundle["pipeline"], bundle["classes"], False
 
 
+def model_info(model_path: str | Path | None = None) -> dict[str, Any]:
+    """What the app shows about the model, without the pipeline itself.
+
+    ``is_demo``, ``path`` and ``version`` (changes when the file is replaced)
+    always; for a trained model also ``classes`` and the bundle's short
+    descriptive extras, e.g. ``save_model_bundle(pipe, model_name="SVM",
+    accuracy=0.91)``. Raises ``ValueError`` for a model trained on other
+    features.
+    """
+    path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
+    if not path.exists():
+        return {"is_demo": True, "path": str(path), "version": "demo"}
+    mtime = path.stat().st_mtime
+    bundle = _load_cached(str(path), mtime)
+    info: dict[str, Any] = {
+        "is_demo": False,
+        "path": str(path),
+        "version": f"{mtime:.0f}",
+        "classes": list(bundle["classes"]),
+    }
+    for key, value in bundle.items():
+        if key not in info and isinstance(value, (str, int, float, bool)):
+            info[key] = value
+    return info
+
+
 # --- Prediction ----------------------------------------------------------------
 def is_uncertain(
     probabilities: dict[str, float],

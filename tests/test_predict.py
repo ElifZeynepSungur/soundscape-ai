@@ -11,6 +11,7 @@ from soundscape.config import CLASSES, SAMPLE_RATE
 from soundscape.models.predict import (
     is_uncertain,
     load_model_bundle,
+    model_info,
     predict,
     predict_signal,
     save_model_bundle,
@@ -93,3 +94,14 @@ def test_feature_version_mismatch_is_refused(tiny_model):
 )
 def test_is_uncertain(probs, expected):
     assert is_uncertain(probs) is expected
+
+
+def test_model_info(tmp_path, tiny_model):
+    assert model_info(tmp_path / "missing.joblib") == {
+        "is_demo": True, "path": str(tmp_path / "missing.joblib"), "version": "demo"}
+    save_model_bundle(joblib.load(tiny_model)["pipeline"], tmp_path / "named.joblib",
+                      model_name="Lojistik regresyon", accuracy=0.9, params={"C": 1})
+    info = model_info(tmp_path / "named.joblib")
+    assert info["is_demo"] is False and info["classes"] == sorted(CLASSES)
+    assert (info["model_name"], info["accuracy"]) == ("Lojistik regresyon", 0.9)
+    assert "pipeline" not in info and "params" not in info  # only short scalar extras
