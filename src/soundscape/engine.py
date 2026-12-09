@@ -10,6 +10,8 @@ by the app, the PDF report and the command line:
     -> scene prediction (optional)
 
 Run:  python -m soundscape.engine path/to/file.wav [--no-predict] [--out report.json]
+
+``analyze_bytes`` does the same for an upload or a microphone recording.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
@@ -25,7 +28,7 @@ import librosa
 import numpy as np
 
 from soundscape.audio.features import FEATURE_VERSION
-from soundscape.audio.preprocess import load_audio
+from soundscape.audio.preprocess import AudioError, load_audio
 from soundscape.audio.quality import quality_flags, signal_stats
 from soundscape.audio.spectral import band_energy_ratios, dominant_frequencies, spectral_cutoff
 from soundscape.config import SAMPLE_RATE
@@ -102,6 +105,37 @@ def analyze_file(
         y=y,
         sr=SAMPLE_RATE,
     )
+
+
+def analyze_bytes(
+    data: bytes,
+    file_name: str,
+    *,
+    predict: bool = True,
+    model_path: str | Path | None = None,
+) -> AnalysisResult:
+    """``analyze_file`` for an upload or a recording held in memory.
+
+    The bytes go to a temporary file with the same extension (decoders pick
+    the format from it), which is deleted afterwards. Its timestamps are not
+    reported: they would describe the copy, not the original.
+    """
+    if not data:
+        raise AudioError("Dosya boş.")
+    suffix = Path(file_name).suffix
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        tmp.write(data)
+        tmp_path = Path(tmp.name)
+    try:
+        return analyze_file(
+            tmp_path,
+            original_name=Path(file_name).name,
+            include_filesystem=False,
+            predict=predict,
+            model_path=model_path,
+        )
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def main(argv: list[str] | None = None) -> None:

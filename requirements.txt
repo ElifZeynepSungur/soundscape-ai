@@ -15,10 +15,10 @@ scikit-learn>=1.4
 # Visualisation & app
 matplotlib>=3.8
 plotly>=5.20
-streamlit>=1.40
+streamlit>=1.50        # width= on buttons; look tested on 1.68
 
 # Reporting
-fpdf2>=2.7
+fpdf2>=2.9            # gradients and table styling in the PDF
 
 # Testing
 pytest>=8.0

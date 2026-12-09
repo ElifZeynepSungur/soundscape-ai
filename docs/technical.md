@@ -156,3 +156,47 @@ copy's timestamps are meaningless).
 tested against an in-memory zip served by a fake HTTP function, and the
 data pipeline runs on a miniature fake TUT folder covering every exclusion
 reason.
+
+## 6. Application and PDF report
+
+Owner: Person 3. `app/streamlit_app.py` only arranges the page; the work is
+in `src/`, where it is tested:
+
+| Piece | Module | Notes |
+|---|---|---|
+| Analysis of an upload or a recording | `engine.analyze_bytes` | temporary file with the original extension, deleted afterwards; no file-system timestamps |
+| Wording | `report.presentation` | every Turkish label, notice and number format, shared by the screen and the PDF |
+| Charts | `report.plots` | the same reduced data drawn by Plotly (app) and Matplotlib (PDF) |
+| PDF | `report.pdf_report` | fpdf2 with DejaVu Sans from matplotlib's data folder, so Turkish letters print |
+| Model status | `models.predict.model_info` | demo or trained, plus the bundle's short extras |
+| Look | `ui.style`, `ui.components` | the stylesheet and the HTML blocks: header, result card, findings, SHA-256 card |
+
+Each scene has its own colour (`presentation.SCENE_THEME`), used on the
+result card, the leading bar of the probability chart and the PDF; all other
+marks use one blue, and text is never coloured by scene. The app's HTML is
+built from escaped strings, since file names and tags come from the file.
+The few rules that touch Streamlit's own widgets (tabs, radio, uploader)
+select them by `data-testid`; if a Streamlit release renames one, only that
+touch is lost. The uploader's English text is replaced by Turkish through
+CSS, because Streamlit offers no setting for it.
+
+The PDF repeats the app's look: a cover band, the result card with a
+confidence ring, callouts for notices and findings, striped tables and the
+three signal charts on one page.
+
+Long recordings are reduced before drawing: the waveform keeps the minimum
+and maximum of at most 2000 buckets, so peaks survive, and spectrogram and
+MFCC columns are averaged down to at most 1200. A 10-minute file otherwise
+has 13 million samples and 26 000 frames. The spectrogram's colour scale starts at its
+5th percentile and the MFCC scale leaves out coefficient 1, which is several
+times larger than the rest; otherwise both maps would be almost one colour.
+
+The app caches the analysis by file content and model version (the model
+file's modification time), so a newly saved model is used at once.
+Microphone recordings are requested at 44 100 Hz, the rate of the training
+recordings.
+
+`tests/test_app.py` runs the real script headless with Streamlit's
+`AppTest`: it picks the example signal, analyses it and checks the summary,
+the SHA-256, the five tabs and both downloads. The usage guide for end users
+is [kullanim_kilavuzu.md](kullanim_kilavuzu.md).
