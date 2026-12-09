@@ -61,6 +61,18 @@ and the converted file, so any copy of the dataset can be verified.
 one long recording, so **splits must keep a location on one side**; the
 validator checks that no location spans two folds.
 
+The official fold lists contain two errors, both in `home`: location b031
+(24 clips) is listed in folds 3 **and** 4, and location a036 (18 clips) in
+no fold. `assign_folds` gives each such location a single fold for all its
+clips (the candidate fold with the fewest clips of the class), and the
+manifest's `fold_source` column records it. After the fix every class has
+65-81 clips per fold and no location crosses folds.
+
+Result on the real download: **1521 of 1560 clips usable**. The 39
+exclusions are all clips the authors annotated as containing recording
+errors (24 forest, 15 metro); there were no duplicates, undecodable,
+silent or missing clips. See [dataset_report.md](dataset_report.md).
+
 ## 2. Audio processing
 
 | Step | Function | Notes |

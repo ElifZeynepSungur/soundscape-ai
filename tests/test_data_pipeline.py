@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 import soundfile as sf
 
@@ -13,7 +14,7 @@ from soundscape.audio.features import FEATURE_DIM
 from soundscape.config import SAMPLE_RATE
 from soundscape.data import download as dl
 from soundscape.data.features_table import build_feature_table, load_feature_table
-from soundscape.data.organize import build_manifest, read_folds, read_meta
+from soundscape.data.organize import assign_folds, build_manifest, read_folds, read_meta
 from soundscape.data.validate import dataset_report, format_report
 from soundscape.forensics.integrity import sha256_file
 
@@ -84,7 +85,26 @@ def test_manifest_statuses(fake_tut, tmp_path):
     assert status["audio/e005_0_10.wav"] == "missing"
     assert m.loc["audio/c003_0_10.wav", "error_seconds"] == 1.5
     assert m.loc["audio/a001_0_10.wav", "fold"] == 1
-    assert m.loc["audio/e005_0_10.wav", "fold"] == 0
+    assert m.loc["audio/a001_0_10.wav", "fold_source"] == "official"
+    assert m.loc["audio/e005_0_10.wav", "fold_source"] == "resolved_unlisted"
+    assert m["fold"].min() >= 1
+
+
+def test_fold_list_errors_are_resolved_per_location():
+    # Mirrors the real errors: one location in two folds, one location in none.
+    meta = pd.DataFrame({
+        "file": ["x1", "x2", "y1", "y2", "z1", "w1"],
+        "label": ["home"] * 6,
+        "group_id": ["X", "X", "Y", "Y", "Z", "W"],
+    })
+    folds = pd.Series([1, 1, 3, 4, 3, 4, 2], index=["x1", "x2", "y1", "y1", "y2", "y2", "z1"])
+    out = assign_folds(meta, folds).set_index("file")
+    assert out.loc["x1"].tolist() == [1, "official"]
+    # Y: candidates 3 and 4 hold no home clip yet -> lowest, 3, for BOTH clips
+    assert out.loc[["y1", "y2"], "fold"].tolist() == [3, 3]
+    assert out.loc["y1", "fold_source"] == "resolved_duplicate"
+    # W: listed nowhere -> fold with the fewest home clips (fold 4 has none)
+    assert out.loc["w1"].tolist() == [4, "resolved_unlisted"]
 
 
 def test_processed_clip_is_standardised(fake_tut, tmp_path):
@@ -104,6 +124,8 @@ def test_dataset_report(manifest):
     assert report["per_class"]["home"] == {"total": 2, "usable": 2, "locations": 1,
                                            "minutes": pytest.approx(0.1)}
     assert report["locations_in_several_folds"] == 0
+    assert report["unknown_fold"] == 0
+    assert report["fold_fixes"] == []  # the usable clips all had official folds
     assert "| `home` | Ev | 2 | 2 | 1 |" in format_report(report)
 
 

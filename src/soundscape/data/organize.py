@@ -18,6 +18,11 @@ For every clip of our five classes:
 official DCASE cross-validation fold (1-4) in which the clip is a test clip;
 locations never cross folds. Person 2 must split by one of them, never
 randomly.
+
+The official setup has two errors, both in ``home``: location b031 is
+listed in folds 3 AND 4, and location a036 in no fold. ``assign_folds``
+gives each such location one fold for all its clips and records it in
+``fold_source``.
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ MANIFEST_COLUMNS = [
     "label",
     "group_id",  # recording location
     "fold",  # official test fold 1-4 (0 = unknown)
+    "fold_source",  # official / location / resolved_duplicate / resolved_unlisted
     "duration",
     "sha256",  # of the processed clip
     "source_file",  # as listed in meta.txt
@@ -75,7 +81,44 @@ def read_folds(setup_dir: str | Path) -> pd.Series:
         return pd.Series(dtype=int)
     folds = pd.concat(parts)
     folds["file"] = folds["file"].str.strip()
-    return folds.set_index("file")["fold"]
+    return folds.set_index("file")["fold"]  # a file may appear more than once
+
+
+def assign_folds(meta: pd.DataFrame, folds: pd.Series) -> pd.DataFrame:
+    """Exactly one fold per clip, keeping every location in a single fold.
+
+    ``fold_source`` says where the fold came from:
+    - ``official``: listed in exactly one fold;
+    - ``location``: not usable alone, but the location's other clips agree;
+    - ``resolved_duplicate``: the location is listed in several folds; it gets
+      the candidate fold that has the fewest clips of its class so far;
+    - ``resolved_unlisted``: the location is in no fold; it gets the fold with
+      the fewest clips of its class so far.
+    """
+    listed = folds.groupby(level=0).agg(lambda s: sorted(set(s)))
+    out = meta[["file", "label", "group_id"]].copy()
+    out["candidates"] = out["file"].map(listed)
+    out["fold"] = out["candidates"].map(lambda c: c[0] if isinstance(c, list) and len(c) == 1 else 0)
+    out["fold_source"] = np.where(out["fold"] > 0, "official", "")
+    all_folds = sorted(set(folds.tolist())) or [1]
+
+    pending = list(out[out["fold"] == 0].groupby("group_id"))
+    # constrained locations (listed somewhere) first, then the free ones
+    pending.sort(key=lambda item: (not item[1]["candidates"].map(lambda c: isinstance(c, list)).any(), item[0]))
+    for gid, grp in pending:
+        known = set(out.loc[(out["group_id"] == gid) & (out["fold"] > 0), "fold"])
+        if len(known) == 1:
+            choice, source = known.pop(), "location"
+        else:
+            listed_somewhere = [c for c in grp["candidates"] if isinstance(c, list)]
+            candidates = sorted({f for c in listed_somewhere for f in c}) or all_folds
+            same_class = out[(out["label"] == grp["label"].iloc[0]) & (out["fold"] > 0)]
+            counts = same_class.groupby("fold").size()
+            choice = min(candidates, key=lambda f: (counts.get(f, 0), f))
+            source = "resolved_duplicate" if listed_somewhere else "resolved_unlisted"
+        out.loc[grp.index, "fold"] = choice
+        out.loc[grp.index, "fold_source"] = source
+    return out[["file", "fold", "fold_source"]]
 
 
 # --- Paths -------------------------------------------------------------------------
@@ -114,7 +157,10 @@ def build_manifest(
     meta = read_meta(tut_dir / "meta.txt")
     meta = meta[meta["label"].isin(classes)].reset_index(drop=True)
     errors = read_errors(tut_dir / "error.txt") if (tut_dir / "error.txt").exists() else pd.Series(dtype=float)
-    folds = read_folds(tut_dir / "evaluation_setup")
+    folds = assign_folds(meta, read_folds(tut_dir / "evaluation_setup")).set_index("file")
+    resolved = folds[~folds["fold_source"].isin(["official", "location"])]
+    if not resolved.empty:
+        print(f"  official fold list fixed for {len(resolved)} clips", flush=True)
 
     first_seen: dict[str, str] = {}
     rows = []
@@ -123,7 +169,8 @@ def build_manifest(
             "path": "",
             "label": r.label,
             "group_id": r.group_id,
-            "fold": int(folds.get(r.file, 0)),
+            "fold": int(folds.at[r.file, "fold"]),
+            "fold_source": folds.at[r.file, "fold_source"],
             "duration": np.nan,
             "sha256": "",
             "source_file": r.file,

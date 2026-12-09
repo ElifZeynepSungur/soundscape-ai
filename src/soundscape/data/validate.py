@@ -55,6 +55,11 @@ def dataset_report(manifest_path: str | Path = MANIFEST_PATH) -> dict[str, Any]:
         "per_fold": {int(f): {k: int(v) for k, v in row.items()} for f, row in per_fold.iterrows()},
         "locations_in_several_folds": int((folds_per_location > 1).sum()),
         "unknown_fold": int((ok["fold"] == 0).sum()),
+        "fold_fixes": [
+            {"label": label, "group_id": gid, "fold_source": src, "fold": int(fold), "clips": int(n)}
+            for (label, gid, src, fold), n in ok[~ok["fold_source"].isin(["official", "location"])]
+            .groupby(["label", "group_id", "fold_source", "fold"]).size().items()
+        ],
     }
 
 
@@ -97,6 +102,22 @@ def format_report(report: dict[str, Any]) -> str:
     ]
     for fold, row in report["per_fold"].items():
         lines.append(f"| {fold} | " + " | ".join(str(row.get(c, 0)) for c in classes) + " |")
+    lines += ["", "### Corrections to the official fold lists", ""]
+    if report["fold_fixes"]:
+        lines += [
+            "Locations listed in several folds (`resolved_duplicate`) or in none "
+            "(`resolved_unlisted`) were given one fold for all their clips: the "
+            "candidate fold with the fewest clips of their class.",
+            "",
+            "| Class | Location | Problem | Assigned fold | Clips |",
+            "|---|---|---|---:|---:|",
+        ]
+        lines += [
+            f"| `{f['label']}` | {f['group_id']} | {f['fold_source']} | {f['fold']} | {f['clips']} |"
+            for f in report["fold_fixes"]
+        ]
+    else:
+        lines.append("None needed.")
     lines += [
         "",
         "## Leakage check",
