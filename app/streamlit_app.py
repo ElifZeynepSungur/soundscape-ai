@@ -38,7 +38,7 @@ from soundscape.config import (  # noqa: E402
     SUPPORTED_EXTENSIONS,
 )
 from soundscape.engine import ENGINE_VERSION, AnalysisResult, analyze_bytes  # noqa: E402
-from soundscape.models.predict import model_info  # noqa: E402
+from soundscape.models.predict import model_info, model_metrics  # noqa: E402
 from soundscape.report import plots  # noqa: E402
 from soundscape.report.pdf_report import build_pdf_report  # noqa: E402
 from soundscape.report.presentation import (  # noqa: E402
@@ -148,6 +148,13 @@ def sidebar() -> dict:
         html(ui.model_status(info))
         if error is not None:
             st.error(f"Model dosyası yüklenemedi: {error}")
+        elif not info["is_demo"]:
+            scores = ui.model_scores(model_metrics())
+            if scores:
+                with st.expander("Modelin başarısı"):
+                    html(scores)
+                    st.caption("Karşılaştırma, karışıklık matrisi ve hata analizi: "
+                               "docs/sonuclar/ozet.md")
 
         st.subheader("Desteklenen sesler")
         st.markdown(

@@ -273,6 +273,13 @@ label[data-testid="stRadioOption"]:focus-visible { outline: 3px solid rgba(37, 1
 .ss-model .ss-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 4px rgba(16, 24, 40, .06); }
 .ss-model b { display: block; font-size: .9rem; }
 .ss-model span { display: block; font-size: .78rem; color: var(--ss-ink-2); line-height: 1.35; }
+.ss-scores { display: grid; gap: 8px; }
+.ss-scores-head { font-size: .78rem; color: var(--ss-ink-2); line-height: 1.4; margin-bottom: 2px; }
+.ss-score { display: grid; grid-template-columns: minmax(0, 1fr) 58px 36px; gap: 8px; align-items: center; font-size: .8rem; }
+.ss-score span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-score-bar { height: 8px; border-radius: 4px; background: var(--ss-line); overflow: hidden; }
+.ss-score-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ss-grad); }
+.ss-score b { text-align: right; font-variant-numeric: tabular-nums; }
 
 .ss-report { padding: 4px 2px 10px; }
 .ss-report-icon {

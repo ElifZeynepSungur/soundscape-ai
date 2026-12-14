@@ -59,7 +59,7 @@ boyutunu ve tahmin süresini verir. Gerekirse şu uyarılar da çıkar:
 
 | Uyarı | Anlamı |
 |---|---|
-| ⚠️ **DEMO MODU** | Eğitilmiş model henüz yok; skorlar rastgeledir. Model eklenince kendiliğinden kalkar (bölüm 6). |
+| ⚠️ **DEMO MODU** | Model dosyası bulunamadı; skorlar rastgeledir. Depodaki model yerindeyse görünmez (bölüm 6). |
 | ❓ **Model bu kayıt için emin değil** | En yüksek olasılık %80'in altında ya da ilk iki ortamın farkı 10 puandan az. Kayıt bu beş ortamdan hiçbirine benzemiyor olabilir. |
 | 🕵️ **Uyarı var** | Adli analizde en az bir uyarı bulundu; ayrıntısı **Adli analiz** sekmesinde. |
 
@@ -139,19 +139,28 @@ gürültü bastırabilir; bu yüzden mikrofon kayıtlarında sonuçlar eğitim
 verisindeki kadar iyi olmayabilir. Kaydederken cihazı sabit tutun ve en az
 10 saniye kaydedin.
 
-## 6. Eğitilmiş modeli bağlama
+## 6. Model: eğitim ve sonuçlar
 
-Model `models/best_model.joblib` dosyasına kaydedilince uygulama onu
-kendiliğinden kullanır; yeniden başlatmak gerekmez. Kaydetmek için:
+Depoda eğitilmiş bir SVM modeli var (`models/best_model.joblib`); uygulama
+onu kendiliğinden kullanır. Kenar çubuğundaki **Model** bölümü modelin adını
+ve test doğruluğunu, **Modelin başarısı** açılır kutusu da her ortamı ne
+kadar doğru bildiğini gösterir.
 
-```python
-from soundscape.models.predict import save_model_bundle
-save_model_bundle(pipeline, model_name="SVM", accuracy=0.91)
+Modeli yeniden eğitmek için `data/features/features.npz` gerekir:
+
+```powershell
+python -m soundscape.models.train
 ```
 
-`model_name`, `accuracy` gibi kısa ek bilgiler kenar çubuğundaki **Model**
-bölümünde görünür. Model, koddaki özellik sürümüyle (`FEATURE_VERSION`)
-eğitilmemişse yüklenmez ve kenar çubuğunda hata gösterilir.
+Komut iki modeli (SVM, Random Forest) karşılaştırır, kazananı kaydeder ve
+`docs/sonuclar/` klasörüne karşılaştırma tablosunu, karışıklık matrisini ve
+yanlış tahmin edilen dosyaları yazar. Önerdiği düşük güven eşiklerini
+yazdırır; bunlar `src/soundscape/config.py` içinde elle güncellenir. Uygulama
+yeni modeli yeniden başlatmadan kullanır.
+
+Model, koddaki özellik sürümüyle (`FEATURE_VERSION`) eğitilmemişse yüklenmez
+ve kenar çubuğunda hata gösterilir. scikit-learn sürümü `requirements.txt`
+içinde sabittir; modeli aynı sürümle eğitin.
 
 ## 7. İnternette yayınlama (Streamlit Community Cloud)
 
@@ -168,9 +177,9 @@ gerekmez.
 
 Dikkat edilecekler:
 
-- `models/` klasörü git'e eklenmiyor. Model depoya eklenmezse yayındaki
-  uygulama **demo modunda** çalışır. Küçük bir modeli eklemeye ekipçe karar
-  verin.
+- Eğitilmiş model (`models/best_model.joblib`) depoda olduğu için yayındaki
+  uygulama gerçek tahmin yapar. Model yeniden eğitilip ana dala
+  birleştirilince yayındaki uygulama da yeni modeli kullanır.
 - Yayındaki uygulamaya yüklenen dosyalar Streamlit'in sunucusunda işlenir.
   Kişisel veya gizli kayıtları yayındaki uygulamaya yüklemeyin; bunun için
   uygulamayı kendi bilgisayarınızda çalıştırın.

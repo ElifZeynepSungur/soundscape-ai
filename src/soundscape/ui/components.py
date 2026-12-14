@@ -226,6 +226,28 @@ def model_status(info: dict[str, Any]) -> str:
     )
 
 
+def model_scores(metrics: dict[str, Any]) -> str:
+    """Kenar çubuğu: modelin test verisinde her ortamı doğru bilme oranı (duyarlılık)."""
+    test = metrics.get("test") or {}
+    rows = []
+    for label in metrics.get("labels") or []:
+        recall = (test.get(label) or {}).get("recall")
+        if not isinstance(recall, (int, float)):
+            continue
+        rows.append(
+            f'<div class="ss-score"><span>{CLASS_ICONS.get(label, "")} '
+            f'{html.escape(scene_name(label).split(" / ")[0])}</span>'
+            f'<div class="ss-score-bar"><i style="width:{recall * 100:.0f}%"></i></div>'
+            f"<b>{fmt_percent(recall)}</b></div>"
+        )
+    if not rows:
+        return ""
+    n_test = (metrics.get("split") or {}).get("test")
+    head = (f"Hiç görmediği <b>{n_test}</b> test kaydında her ortamı doğru bilme oranı"
+            if n_test else "Her ortamı doğru bilme oranı")
+    return f'<div class="ss-scores"><div class="ss-scores-head">{head}</div>{"".join(rows)}</div>'
+
+
 def footer(engine_version: str) -> str:
     return (
         f'<div class="ss-footer">{logo_svg("ss-mini-logo", "ss-logo-footer")}<b>SoundScape AI</b>'

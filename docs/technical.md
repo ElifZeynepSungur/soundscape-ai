@@ -187,7 +187,7 @@ Sorumlu: 3. kişi. `app/streamlit_app.py` yalnızca sayfayı düzenler; asıl i�
 | Yazılar | `report.presentation` | bütün Türkçe etiketler, uyarılar ve sayı biçimleri; ekran ve PDF ortak kullanır |
 | Grafikler | `report.plots` | aynı küçültülmüş veri Plotly (uygulama) ve Matplotlib (PDF) ile çizilir |
 | PDF | `report.pdf_report` | fpdf2; Türkçe harfler basılsın diye matplotlib'in veri klasöründeki DejaVu Sans yazı tipi |
-| Model durumu | `models.predict.model_info` | demo mu eğitilmiş mi, artı model dosyasındaki kısa ek bilgiler |
+| Model durumu | `models.predict.model_info`, `model_metrics` | demo mu eğitilmiş mi, model dosyasındaki kısa ek bilgiler ve başarı ölçüleri |
 | Görünüm | `ui.style`, `ui.components` | stil dosyası ve HTML parçaları: başlık, sonuç kartı, bulgular, SHA-256 kartı |
 
 Her ortamın kendi rengi vardır (`presentation.SCENE_THEME`); bu renk sonuç
@@ -222,3 +222,65 @@ Hz ile istenir.
 çalıştırır: örnek sinyali seçer, analiz eder ve özeti, SHA-256 özetini, beş
 sekmeyi ve iki indirmeyi kontrol eder. Son kullanıcılar için kılavuz:
 [kullanim_kilavuzu.md](kullanim_kilavuzu.md).
+
+## 7. Model eğitimi ve değerlendirme
+
+Sorumlu: 2. kişi. `python -m soundscape.models.train` şu adımları izler:
+
+1. **Bölme:** `features.npz` (1521 kayıt, 264 özellik) kayıt yerine göre
+   (`groups`) iki kez `GroupShuffleSplit` ile eğitim / doğrulama / test
+   olarak ayrılır (1090 / 210 / 221). `check_split` her sınıfın her bölümde
+   olduğunu ve hiçbir kayıt yerinin iki bölümde birden bulunmadığını kontrol
+   eder.
+2. **Ayarlama:** SVM (RBF çekirdek, ölçekleyici pipeline içinde) ve Random
+   Forest, eğitim verisinde `GridSearchCV(cv=GroupKFold(5), scoring="f1_macro")`
+   ile ayarlanır. İki modelde de `class_weight="balanced"`: orman kayıtları
+   diğerlerinden çok.
+3. **Seçim:** adaylar doğrulama verisinde makro F1 ile karşılaştırılır. SVM
+   0,79, Random Forest 0,72; SVM seçildi.
+4. **Eşikler:** düşük güven eşikleri, kazanan ayarlarla eğitim + doğrulama
+   verisinin `GroupKFold(5)` çapraz doğrulama tahminlerinden seçilir
+   (`evaluate.suggest_thresholds`). Yalnızca doğrulama verisi bunun için az:
+   hatalar birkaç kayıt yerinde toplanıyor ve 210 kayıtta seçilen eşikler
+   tutarsız çıktı. Kural: uyarı çıkmayan tahminlerin en az %95'i doğru olsun,
+   ama olabildiğince az tahmin belirsiz sayılsın. Sonuç: %80 ve 10 puan.
+5. **Test:** kazanan, eğitim + doğrulama verisiyle yeniden eğitilir ve test
+   verisinde yalnızca bir kez değerlendirilir: doğruluk %93,2, makro F1 0,89.
+   Model dosyasına adı, test doğruluğu, scikit-learn sürümü ve bütün ölçüler
+   (`metrics`) yazılır; uygulama bunları kenar çubuğunda gösterir.
+6. **Çıktılar:** `docs/sonuclar/` klasörüne `sonuclar.json`, `ozet.md`,
+   `karisiklik_matrisi.png` ve `yanlis_tahminler.csv` yazılır.
+
+**SVM olasılıkları.** SVM'de `SVC(probability=True)` kullanılıyor. scikit-learn
+1.9 bunun yerine `CalibratedClassifierCV` öneriyor ve seçeneğin 1.11'de
+kalkacağını söylüyor. Önerilen yöntem denendi: doğruluk aynı kaldı, ama hemen
+her tahmine %70–90 arasında güven verdi ve güven, doğru ile yanlış tahmini
+ayırt etmez oldu (çapraz doğrulamada uyarı çıkmayan ve çıkan tahminlerin
+doğruluğu neredeyse aynı). `probability=True` ile doğru tahminlerde ortalama
+güven %91, yanlışlarda %66. Bu yüzden eski yöntem korundu ve
+`requirements.txt` scikit-learn'ü 1.9 sürümüne sabitler; bu, kaydedilen model
+dosyasının her yerde aynı sürümle açılması için de gerekli.
+
+**Hata analizi.** Testteki 15 hatanın çoğu ev ile ofis arasında: iki sakin
+iç mekân, ikisinde de alçak uğultu ve ara sıra konuşma var. Metro
+istasyonunun iki kaydı ev sanıldı. Hatalar birkaç yerde toplanıyor: ofis
+sanılan 8 ev kaydının hepsi aynı kayıt yerinden (`b029`) geliyor, o yerin 24
+test kaydının üçte biri. Yani model tek tek kayıtlardan çok, bazı yerlerin
+genel sesini karıştırıyor. Dinlemek için tam liste:
+`docs/sonuclar/yanlis_tahminler.csv`.
+
+**Süre.** 10 saniyelik bir dosyanın analizi yaklaşık 0,2 saniye sürer;
+bunun neredeyse tamamı dosyayı okuma ve özellik çıkarmadır, modelin tahmini
+milisaniyenin altında.
+
+**CNN deneyi.** `python -m soundscape.models.cnn` (PyTorch gerekir,
+`requirements-cnn.txt`) aynı bölmeyle, 64 bantlı log-Mel spektrogramlar
+üzerinde dört evrişim bloklu küçük bir ağ eğitir. Eğitimde zamanda kaydırma
+ve SpecAugment benzeri frekans / zaman maskeleri kullanılır; doğrulama makro
+F1'i en iyi olan tur saklanır (yaklaşık 98 000 parametre, işlemcide 6
+dakika). Testte doğruluk %91,0, makro F1 0,83: SVM'in (%93,2 ve 0,89)
+gerisinde. Ofiste SVM'den biraz iyi (F1 0,83 ve 0,78), metro istasyonunda
+belirgin kötü (0,59 ve 0,87). Yaklaşık 1 000 eğitim kaydı ve her ortam için
+birkaç düzine kayıt yeri, bir ağın özellikleri kendisi öğrenmesi için az.
+Uygulama bu yüzden ve PyTorch'a (yaklaşık 200 MB) ihtiyaç duymasın diye
+SVM'i kullanır. Ayrıntılar: `docs/sonuclar/ozet.md`.

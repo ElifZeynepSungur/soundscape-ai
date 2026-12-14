@@ -13,9 +13,11 @@ data/features/*
 !data/**/.gitkeep
 data/manifest.csv
 
-# Modeller: yalnızca ekip karar verirse son küçük model eklenir
+# Modeller: yalnızca uygulamanın kullandığı son model (yaklaşık 2 MB) depoda;
+# çevrimiçi demo onu buradan alır. CNN ağırlıkları gibi diğerleri eklenmez.
 models/*
 !models/.gitkeep
+!models/best_model.joblib
 
 # Jupyter defterleri
 .ipynb_checkpoints/

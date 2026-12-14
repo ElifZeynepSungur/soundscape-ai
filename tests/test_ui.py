@@ -43,3 +43,12 @@ def test_model_status():
     trained = ui.model_status({"is_demo": False, "version": "1", "model_name": "SVM", "accuracy": 0.9})
     assert "SVM" in trained and "%90" in trained
     assert "yüklenemedi" in ui.model_status({"is_demo": True, "version": "broken"})
+
+
+def test_model_scores():
+    assert ui.model_scores({}) == ""
+    metrics = {"labels": ["home", "office"], "split": {"test": 60},
+               "test": {"home": {"recall": 0.79}, "office": {"recall": 0.9}}}
+    scores = ui.model_scores(metrics)
+    assert scores.count('class="ss-score"') == 2 and "%79" in scores and "<b>60</b>" in scores
+    assert "\n" not in scores

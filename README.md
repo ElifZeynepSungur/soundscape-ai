@@ -14,11 +14,11 @@ SoundScape AI, bir ses kaydının **hangi tür ortamda** alındığını tahmin 
 > SoundScape AI bir ortam *türü* tahmin eder. Coğrafi konum ya da adres
 > tespiti yapmaz.
 
-**Durum:** veri hattı, ses işleme, adli inceleme, analiz motoru ve uygulama
-(grafikler, mikrofon kaydı, PDF rapor) yazıldı ve test edildi (bkz.
-[docs/technical.md](docs/technical.md)). Açık kalan iş model eğitimidir:
-model eğitilene kadar uygulama, skorları anlamsız olan **demo modunda**
-çalışır.
+**Durum:** veri hattı, ses işleme, adli inceleme, analiz motoru, uygulama
+(grafikler, mikrofon kaydı, PDF rapor) ve model eğitimi tamamlandı ve test
+edildi (bkz. [docs/technical.md](docs/technical.md)). Uygulama eğitilmiş
+**SVM** modelini kullanır: modelin hiç görmediği 221 test kaydında doğruluk
+**%93,2**, makro F1 **0,89** (bkz. [Sonuçlar](#sonuçlar)).
 
 ## Hızlı başlangıç
 
@@ -30,8 +30,10 @@ pytest                                 # bütün testler yapay ses kullanır
 streamlit run app/streamlit_app.py
 ```
 
-Otomatik testlerde (CI) Python 3.12 kullanılır. İsteğe bağlı CNN için
-`pip install torch` gerekir.
+Eğitilmiş model (`models/best_model.joblib`, yaklaşık 2 MB) depoda olduğu
+için uygulama ilk açılışta gerçek tahmin yapar. Otomatik testlerde (CI)
+Python 3.12 kullanılır. İsteğe bağlı CNN deneyi için
+`pip install -r requirements-cnn.txt` gerekir.
 
 ## Uygulama
 
@@ -65,7 +67,8 @@ python -m soundscape.data.download          # 1. kişi: ~3,6 GB, kaldığı yerd
 python -m soundscape.data.organize          # 1. kişi
 python -m soundscape.data.validate          # 1. kişi
 python -m soundscape.data.features_table    # 1. kişi
-python -m soundscape.models.train           # 2. kişi
+python -m soundscape.models.train           # 2. kişi: modeli eğitir, docs/sonuclar/ yazar
+python -m soundscape.models.cnn             # isteğe bağlı CNN deneyi (requirements-cnn.txt)
 python -m soundscape.engine kayit.wav       # tek bir dosyanın tam analizi, JSON olarak
 ```
 
@@ -92,6 +95,38 @@ sınıfımızın hepsi veri setinde var. Lisans: yalnızca ticari olmayan kullan
 Kayıtlar Finlandiya'da alınmıştır. Kendi telefon kayıtlarımızda doğruluğun
 daha düşük çıkması beklenir; bu farkı ölçmek değerlendirmenin bir parçasıdır.
 
+## Sonuçlar
+
+Veri kayıt yerine göre bölündü: 79 kayıt yerinden 1521 kayıt; eğitim 1090,
+doğrulama 210, test 221. İki model ızgara aramasıyla ayarlandı ve doğrulama
+verisinde karşılaştırıldı:
+
+| Model | Doğrulama makro F1 | Doğrulama doğruluğu |
+|---|---|---|
+| **SVM (seçildi)** | **0,79** | **%83,3** |
+| Random Forest | 0,72 | %80,5 |
+| CNN, log-Mel spektrogram (deney) | 0,77 | %89,0 |
+
+Seçilen SVM, eğitim + doğrulama verisiyle yeniden eğitildi ve test verisinde
+bir kez denendi: **doğruluk %93,2, makro F1 0,89**. Şehir merkezi ve orman
+neredeyse hatasız (F1 0,99); en çok karışan ikili **ev ve ofis** (iki sakin iç
+mekân). Dosya başına analiz yaklaşık 0,2 saniye sürer.
+
+Spektrogramdan doğrudan öğrenen küçük bir CNN de aynı bölmeyle denendi:
+testte doğruluk %91,0, makro F1 0,83. Ofiste SVM'den biraz iyi, metro
+istasyonunda belirgin biçimde kötü. Bu veri boyutunda elle tasarlanmış
+özellikler daha iyi sonuç verdi; uygulama SVM'i kullanmaya devam ediyor.
+
+Düşük güven uyarısının eşikleri (en yüksek olasılık %80, ilk iki ortamın farkı
+10 puan) 1300 kaydın çapraz doğrulama tahminlerinden seçildi. Testte
+tahminlerin %88'inde uyarı çıkmadı ve bunların %99'u doğruydu; "belirsiz"
+denenlerin ise yalnızca yarısı doğruydu.
+
+Karşılaştırma tabloları, karışıklık matrisi, en emin olunan yanlış tahminler
+ve CNN deneyi: [docs/sonuclar/ozet.md](docs/sonuclar/ozet.md).
+
+![Karışıklık matrisi](docs/sonuclar/karisiklik_matrisi.png)
+
 ## Proje yapısı
 
 ```
@@ -105,13 +140,14 @@ soundscape-ai/
 │   ├── audio/                  # ön işleme, özellikler, spektral analiz (FFT/STFT), kalite
 │   ├── forensics/              # bütünlük (SHA-256), metadata + adli bulgular
 │   ├── data/                   # indirme, düzenleme, doğrulama, özellik tablosu
-│   ├── models/                 # train.py, evaluate.py, predict.py
+│   ├── models/                 # eğitim, değerlendirme, tahmin, sonuç özeti, CNN deneyi
 │   ├── report/                 # Türkçe metinler, grafikler, PDF rapor
 │   └── ui/                     # uygulamanın görünümü: stil dosyası ve HTML parçaları
 ├── docs/                       # teknik belge, kullanım kılavuzu, veri seti raporu
+├── docs/sonuclar/              # eğitimin ürettiği tablolar, grafikler, hata listesi
 ├── tests/                      # pytest, yalnızca yapay ses
 ├── data/                       # raw/ processed/ features/ (git'e eklenmez)
-├── models/                     # eğitilmiş model (git'e eklenmez)
+├── models/best_model.joblib    # uygulamanın kullandığı model (diğer modeller git'e eklenmez)
 ├── notebooks/                  # deneme ve keşif çalışmaları
 └── .github/workflows/tests.yml # CI: her push ve PR'da pytest
 ```
@@ -136,6 +172,7 @@ ekipçe karar verilerek değiştirilir.
 | `save_feature_table` / `load_feature_table` | `data.features_table` | X, y, groups, folds, paths içeren `features.npz` |
 | `save_model_bundle(pipeline, **extra)` | `models.predict` | `models/best_model.joblib`; kısa ek bilgiler (ör. `model_name`, `accuracy`) uygulamada görünür |
 | `model_info()` | `models.predict` | demo mu eğitilmiş mi, artı bu ek bilgiler |
+| `model_metrics()` | `models.predict` | eğitimde kaydedilen başarı ölçüleri (karşılaştırma, test raporu, eşikler) |
 | `predict(path)` / `predict_signal(y, sr)` | `models.predict` | `label`, `confidence`, `probabilities`, `uncertain`, `is_demo`, ... |
 
 `extract_features` değiştirilirse `FEATURE_VERSION` da artırılmalıdır; eski
@@ -149,7 +186,7 @@ ekipçe karar verilerek değiştirilir.
 | Makine Öğrenmesi Mühendisliği | 2. kişi | `models/` |
 | Uygulama Geliştirme ve Entegrasyon | 3. kişi | `app/`, `report/`, `ui/` |
 
-Açık işler kodda `YAPILACAK (N. kişi)` olarak işaretlidir.
+Açık işler kodda `YAPILACAK (N. kişi)` olarak işaretlenir; şu anda açık iş yok.
 
 ## Çalışma düzeni
 
@@ -163,29 +200,32 @@ Açık işler kodda `YAPILACAK (N. kişi)` olarak işaretlidir.
 - [x] Ortam, klasör yapısı, ortak sözleşmeler
 - [x] Veri setini indirme, temizleme ve düzenleme
 - [x] Ön işleme, FFT/STFT, MFCC ve Log-Mel özellikleri
-- [ ] Random Forest ve SVM
+- [x] Random Forest ve SVM
 - [x] Temel arayüz ve tahmin (demo modu)
 
 **2. aşama: profesyonel**
 - [x] Uygulamada dalga formu, spektrogram ve MFCC grafikleri
 - [x] Metadata analizi, adli bulgular ve SHA-256 bütünlük kontrolü
 - [x] Modüler analiz motoru
-- [ ] Model karşılaştırma ve hata analizi
-- [x] Düşük güven uyarısı (eşikler ayarlanacak)
+- [x] Model karşılaştırma ve hata analizi
+- [x] Düşük güven uyarısı (eşikler çapraz doğrulamayla ayarlandı)
 - [x] Otomatik testler
 - [x] Ayrıntılı README
 
 **3. aşama: zaman kalırsa**
-- [ ] Log-Mel spektrogramlar üzerinde CNN
+- [x] Log-Mel spektrogramlar üzerinde CNN (deney; bkz. Sonuçlar)
 - [x] Mikrofon kaydı
 - [x] PDF analiz raporu
-- [ ] Docker
-- [ ] Çevrimiçi demo (Streamlit Community Cloud): uygulama hazır, bkz. kullanım kılavuzu
+- [ ] Docker (ekip şimdilik kullanmamaya karar verdi; hazır hâli `feature/docker` dalında)
+- [ ] Çevrimiçi demo (Streamlit Community Cloud): uygulama ve model hazır, bkz. kullanım kılavuzu
 
 ## Sınırlamalar
 
 - Yalnızca beş sınıf var; başka her ses bunlardan birine zorla yerleştirilir,
   bu yüzden düşük güven uyarısına bakın.
+- Model Finlandiya'da, aynı tür cihazla alınmış kayıtlarla eğitildi. Test
+  sonuçları da bu veri setinden; başka ülkelerde ve telefonla alınan
+  kayıtlarda doğruluk düşebilir. En sık karışan ortamlar ev ve ofis.
 - Yüklenen dosyalar çözülmek için geçici bir dosyaya yazılır ve hemen silinir.
 - Mikrofon kayıtları eğitim kayıtlarından farklıdır (telefon ve dizüstü
   mikrofonları, otomatik kazanç kontrolü); bu, doğruluğu düşürebilir.

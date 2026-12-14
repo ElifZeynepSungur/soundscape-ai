@@ -4,6 +4,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from soundscape.models.predict import model_info
+
 APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 
 
@@ -36,7 +38,8 @@ def test_example_signal_end_to_end():
     assert "Tahmin edilen ortam" in page  # sonuç kartı
     assert "güven" in page
     assert '<div class="ss-kpi-label">İncelenen pencere</div><div class="ss-kpi-value">2</div>' in page
-    assert "Demo modu" in page  # test ortamında eğitilmiş model yok
+    info = model_info()  # depoda eğitilmiş model varsa onun adı, yoksa demo modu görünür
+    assert ("Demo modu" if info["is_demo"] else info["model_name"]) in page
     assert len(at.code[0].value) == 64  # SHA-256 özeti gösteriliyor
     assert len(at.tabs) == 5
     downloads = at.get("download_button")

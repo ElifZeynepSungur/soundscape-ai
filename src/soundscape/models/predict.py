@@ -126,6 +126,18 @@ def model_info(model_path: str | Path | None = None) -> dict[str, Any]:
     return info
 
 
+def model_metrics(model_path: str | Path | None = None) -> dict[str, Any]:
+    """Eğitimde model dosyasına yazılan başarı ölçüleri (bkz. ``train.py``).
+
+    Demo modunda ya da ölçü kaydedilmemişse boş sözlük döner.
+    """
+    path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
+    if not path.exists():
+        return {}
+    metrics = _load_cached(str(path), path.stat().st_mtime).get("metrics")
+    return metrics if isinstance(metrics, dict) else {}
+
+
 # --- Tahmin -------------------------------------------------------------------
 def is_uncertain(
     probabilities: dict[str, float],
