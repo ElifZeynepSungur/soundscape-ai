@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import inspect
 import io
+import itertools
 import re
 import sys
 from pathlib import Path
@@ -110,8 +111,16 @@ def table(rows: list[tuple[str, str]], columns: tuple[str, str]) -> None:
                  height=35 * (len(rows) + 1) + 3)  # bütün satırlar görünsün, iç kaydırma çubuğu çıkmasın
 
 
+_card_ids = itertools.count()  # betik her çalıştığında baştan sayar, böylece anahtarlar sabit kalır
+
+
+def card():
+    """Beyaz, gölgeli kart görünümlü kap; görünümü ``st-key-ss-card`` sınıfıyla style.py'de."""
+    return st.container(border=True, key=f"ss-card-{next(_card_ids)}")
+
+
 def chart(fig, caption: str = "") -> None:
-    with st.container(border=True):
+    with card():
         st.plotly_chart(fig, config=PLOT_CONFIG)
         if caption:
             st.caption(caption)
@@ -159,6 +168,11 @@ def sidebar() -> dict:
 def get_input() -> tuple[bytes, str] | None:
     """Seçilen ses (baytlar, dosya adı) olarak; henüz ses verilmediyse None."""
     html(ui.section("🎧", "Sesi verin", "Dosya yükleyin, mikrofonla kaydedin ya da örnek sinyali deneyin"))
+    with card():
+        return _input_widgets()
+
+
+def _input_widgets() -> tuple[bytes, str] | None:
     source = st.radio("Ses kaynağı", [SOURCE_FILE, SOURCE_MIC, SOURCE_EXAMPLE], horizontal=True,
                       label_visibility="collapsed")
     if source == SOURCE_FILE:
@@ -199,12 +213,12 @@ def summary(result: AnalysisResult) -> None:
     warnings = [f for f in all_findings(result) if f["severity"] == "warning"]
     html(ui.result_hero(pred, len(warnings)))
     items = [
-        ("Kayıt süresi", fmt_duration(len(result.y) / result.sr)),
-        ("İncelenen pencere", str(pred["n_clips"])),
-        ("Biçim", str(meta.get("detected_container") or meta.get("extension") or "-").upper()),
-        ("Örnekleme hızı", f"{meta['sample_rate'] / 1000:g} kHz" if meta.get("sample_rate") else "-"),
-        ("Dosya boyutu", fmt_size(meta.get("file_size_bytes", 0))),
-        ("Tahmin süresi", f"{pred['elapsed_seconds']:.2f} sn"),
+        ("Kayıt süresi", fmt_duration(len(result.y) / result.sr), "⏱️"),
+        ("İncelenen pencere", str(pred["n_clips"]), "🪟"),
+        ("Biçim", str(meta.get("detected_container") or meta.get("extension") or "-").upper(), "💾"),
+        ("Örnekleme hızı", f"{meta['sample_rate'] / 1000:g} kHz" if meta.get("sample_rate") else "-", "📶"),
+        ("Dosya boyutu", fmt_size(meta.get("file_size_bytes", 0)), "📦"),
+        ("Tahmin süresi", f"{pred['elapsed_seconds']:.2f} sn", "⚡"),
     ]
     html(ui.kpis(items))
     if pred["is_demo"]:
@@ -234,7 +248,7 @@ def tab_signal(result: AnalysisResult) -> None:
     chart(figures["waveform"], "Uzun kayıtlarda her nokta bir aralığın en düşük ve en yüksek değeridir. "
                                "Üzerine gelince değeri görünür; sürükleyerek yakınlaştırın, çift tıklayıp geri dönün.")
     html(ui.section("🌈", "Log-Mel spektrogram", "Hangi anda hangi frekansta ne kadar enerji var"))
-    chart(figures["spectrogram"], "Koyu renk daha güçlü. Frekans ekseni insan kulağına uygun Mel ölçeğindedir: "
+    chart(figures["spectrogram"], "Parlak renk daha güçlü, koyu renk daha sessiz. Frekans ekseni insan kulağına uygun Mel ölçeğindedir: "
                                   "trafik ve metro alt bölgede, kuş ve yaprak sesi üst bölgede iz bırakır.")
     html(ui.section("🎼", "MFCC", "Modelin kullandığı ses özellikleri"))
     chart(figures["mfcc"], "Her satır bir katsayı; kırmızı pozitif, mavi negatif değer. Genel ses seviyesini "
@@ -280,14 +294,14 @@ def tab_report(result: AnalysisResult, model_version: str) -> None:
     with st.spinner("PDF raporu hazırlanıyor..."):
         pdf = pdf_report(result.sha256, model_version, result)
     c1, c2 = st.columns(2, gap="medium")
-    with c1, st.container(border=True):
+    with c1, card():
         html(ui.report_card("📄", "PDF analiz raporu",
                             f"Yazdırmaya ve paylaşmaya hazır, Türkçe rapor ({fmt_size(len(pdf))}).",
                             ["Ortam tahmini", "Olasılık grafiği", "Pencere tablosu", "SHA-256", "Metadata",
                              "Adli bulgular", "Dalga formu", "Spektrogram", "MFCC"]))
         st.download_button("📥 PDF raporu indir", data=pdf, file_name=f"soundscape_rapor_{stem}.pdf",
                            mime="application/pdf", type="primary", width="stretch")
-    with c2, st.container(border=True):
+    with c2, card():
         html(ui.report_card("🧾", "Ham sonuçlar (JSON)",
                             "Aynı sonuçlar, başka programların okuyabileceği biçimde.",
                             ["Olasılıklar", "Pencere sonuçları", "Metadata", "Bulgular", "Spektral ölçümler"]))

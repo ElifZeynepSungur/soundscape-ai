@@ -76,7 +76,7 @@ değerleri sayı olarak verir.
 - *Dalga formu*: zamana göre ses şiddeti. Sessiz ortamlarda (ofis, orman)
   dalga küçüktür; eksen kaydın kendi seviyesine göre ölçeklenir.
 - *Log-Mel spektrogram*: hangi anda hangi frekansta ne kadar enerji olduğu;
-  koyu renk daha güçlü. Trafik ve metro alt frekanslarda, kuş sesi ve
+  parlak renk daha güçlü. Trafik ve metro alt frekanslarda, kuş sesi ve
   yaprak hışırtısı üst frekanslarda iz bırakır.
 - *MFCC*: modelin kullandığı ses özellikleri; her satır bir katsayı.
   Kırmızı pozitif, mavi negatif değerdir, beyaz sıfıra yakındır.

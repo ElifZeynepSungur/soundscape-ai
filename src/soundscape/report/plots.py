@@ -5,10 +5,11 @@ boyuta indirir (10 dakikalık bir dosyada 13 milyon örnek ve 26 000
 spektrogram çerçevesi vardır); iki çizim yöntemi de aynı küçültülmüş veriyi
 aynı renklerle çizer.
 
-Renkler: tek seriden oluşan grafiklerde tek bir mavi; büyüklük gösteren
-grafiklerde (spektrogram, pencere olasılıkları) açıktan koyuya tek renkli
-mavi ölçek; artı/eksi değerlerde (MFCC) mavi-gri-kırmızı ikili ölçek. Zemin
-beyaz, eksenler gri.
+Renkler: tek seriden oluşan grafiklerde tek bir mavi; pencere olasılıklarında
+açıktan koyuya tek renkli mavi ölçek; spektrogramda ses programlarında
+alışılmış "magma" ölçeği (koyudan parlağa, algıda eşit adımlı ve renk körlüğüne
+uygun); artı/eksi değerlerde (MFCC) mavi-gri-kırmızı ikili ölçek. Zemin beyaz,
+eksenler gri.
 """
 
 from __future__ import annotations
@@ -47,6 +48,9 @@ GRID = "#e7e7e7"
 AXIS = "#c2c2c2"
 SEQUENTIAL = ["#ffffff", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
 DIVERGING = ["#0e3d7e", "#338ced", "#b6d5f8", "#efefef", "#f6b3b3", "#ec4647", "#a12324"]
+SPECTRO_SCALE = "magma"  # Plotly ve Matplotlib'de aynı ölçek
+# Dalga formu dolgusu: ortada koyu, kenarlara doğru açılan mavi
+WAVE_GRADIENT = [[0.0, "rgba(51,140,237,0.22)"], [0.5, "#1757ac"], [1.0, "rgba(51,140,237,0.22)"]]
 FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif'
 HZ_TICKS = [100, 500, 1000, 2000, 4000, 8000]
 
@@ -195,10 +199,11 @@ def timeline_figure(prediction: dict[str, Any], duration: float) -> go.Figure:
 def waveform_figure(y: np.ndarray, sr: int) -> go.Figure:
     t, lo, hi = waveform_envelope(y, sr)
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=t, y=hi, mode="lines", line=dict(color=BLUE, width=1),
+    fig.add_trace(go.Scatter(x=t, y=hi, mode="lines", line=dict(color="rgba(37,125,224,0.55)", width=1),
                              hovertemplate="%{x:.2f} sn<br>tepe %{y:.3f}<extra></extra>"))
-    fig.add_trace(go.Scatter(x=t, y=lo, mode="lines", line=dict(color=BLUE, width=1),
+    fig.add_trace(go.Scatter(x=t, y=lo, mode="lines", line=dict(color="rgba(37,125,224,0.55)", width=1),
                              fill="tonexty", fillcolor="rgba(37,125,224,0.35)",
+                             fillgradient=dict(type="vertical", colorscale=WAVE_GRADIENT),
                              hovertemplate="%{x:.2f} sn<br>dip %{y:.3f}<extra></extra>"))
     fig.update_xaxes(title="Zaman (sn)")
     limit = amplitude_limit(lo, hi)
@@ -225,7 +230,7 @@ def spectrogram_figure(y: np.ndarray, sr: int) -> go.Figure:
     fig = go.Figure(go.Heatmap(
         z=S, x=times, y=np.arange(len(freqs)), customdata=np.tile(freqs[:, None], (1, len(times))),
         zmin=db_range(S)[0], zmax=db_range(S)[1],
-        colorscale=[[i / (len(SEQUENTIAL) - 1), c] for i, c in enumerate(SEQUENTIAL)],
+        colorscale=SPECTRO_SCALE,
         colorbar=dict(title="dB", thickness=12),
         hovertemplate="%{x:.2f} sn<br>%{customdata:.0f} Hz<br>%{z:.0f} dB<extra></extra>",
     ))
@@ -249,7 +254,6 @@ def mfcc_figure(y: np.ndarray, sr: int) -> go.Figure:
 
 
 # --- Matplotlib PNG (PDF rapor) ------------------------------------------------------
-_SEQ_CMAP = LinearSegmentedColormap.from_list("soundscape_seq", SEQUENTIAL)
 _DIV_CMAP = LinearSegmentedColormap.from_list("soundscape_div", DIVERGING)
 
 
@@ -307,7 +311,7 @@ def spectrogram_png(y: np.ndarray, sr: int) -> bytes:
     fig, ax = _new_axes(7, 2.6)
     extent = (float(times[0]), float(times[-1]) if len(times) > 1 else 1.0, -0.5, len(freqs) - 0.5)
     lo, hi = db_range(S)
-    im = ax.imshow(S, origin="lower", aspect="auto", cmap=_SEQ_CMAP, vmin=lo, vmax=hi, extent=extent,
+    im = ax.imshow(S, origin="lower", aspect="auto", cmap=SPECTRO_SCALE, vmin=lo, vmax=hi, extent=extent,
                    interpolation="nearest")
     ax.set_yticks(tickvals, ticktext)
     ax.set_xlabel("Zaman (sn)", fontsize=8, color=INK_2)

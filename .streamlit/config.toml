@@ -4,7 +4,7 @@
 [theme]
 base = "light"
 primaryColor = "#257de0"
-backgroundColor = "#ffffff"
+backgroundColor = "#f6f8fc"
 secondaryBackgroundColor = "#f3f6fa"
 textColor = "#191919"
 

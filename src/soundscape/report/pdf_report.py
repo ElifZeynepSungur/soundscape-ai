@@ -476,7 +476,7 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
         pdf.png(plots.waveform_png(result.y, result.sr),
                 "Dalga formu: zamana göre genlik (uzun kayıtlarda her noktanın en düşük ve en yüksek değeri).")
         pdf.png(plots.spectrogram_png(result.y, result.sr),
-                "Log-Mel spektrogram: hangi anda hangi frekansta ne kadar enerji olduğu; koyu renk daha güçlü.")
+                "Log-Mel spektrogram: hangi anda hangi frekansta ne kadar enerji olduğu; parlak renk daha güçlü.")
         pdf.png(plots.mfcc_png(result.y, result.sr),
                 "MFCC: modelin kullandığı ses özellikleri (1-39; genel seviye olan 0. katsayı gösterilmiyor). "
                 "Kırmızı pozitif, mavi negatif değer.")

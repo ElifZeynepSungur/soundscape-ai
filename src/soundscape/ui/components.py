@@ -30,25 +30,30 @@ def _one_line(markup: str) -> str:
     return re.sub(r">\s+<", "><", " ".join(line.strip() for line in markup.splitlines() if line.strip()))
 
 
-def logo_svg(css_class: str = "ss-logo") -> str:
+def logo_svg(css_class: str = "ss-logo", gradient_id: str = "ss-logo-g") -> str:
+    """Logo; aynı sayfada iki kez kullanılırsa her birine ayrı ``gradient_id`` verilir."""
     bars = "".join(f'<rect x="{x}" y="{y}" width="5" height="{h}" rx="2.5"/>' for x, y, h in _LOGO_BARS)
     return (
         f'<svg class="{css_class}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-        '<defs><linearGradient id="ss-logo-g" x1="0" y1="0" x2="1" y2="1">'
+        f'<defs><linearGradient id="{gradient_id}" x1="0" y1="0" x2="1" y2="1">'
         '<stop offset="0" stop-color="#4f9df0"/><stop offset="1" stop-color="#0e3d7e"/></linearGradient></defs>'
-        f'<rect width="64" height="64" rx="16" fill="url(#ss-logo-g)"/><g fill="#fff">{bars}</g></svg>'
+        f'<rect width="64" height="64" rx="16" fill="url(#{gradient_id})"/><g fill="#fff">{bars}</g></svg>'
     )
 
 
-def _wave_svg() -> str:
-    """Başlık yazısının arkasındaki süs amaçlı ses dalgası."""
-    points = " ".join(
-        f"{x},{50 + 38 * math.sin(x / 11) * math.exp(-((x - 180) / 120) ** 2):.1f}" for x in range(0, 361, 4)
-    )
-    return (
-        '<svg class="ss-wave" viewBox="0 0 360 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-        f'<polyline points="{points}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'
-    )
+def _equalizer(n_bars: int = 34) -> str:
+    """Başlık bandının sağındaki süs amaçlı, hareketli ses çubukları (veri göstermez).
+
+    Çubuk boyları ortada yükselen bir zarf ile dalgalanır; her çubuğun hareketi
+    farklı bir anda başlar, böylece hep birlikte inip kalkmazlar.
+    """
+    bars = []
+    for i in range(n_bars):
+        envelope = math.sin(math.pi * (i + 0.5) / n_bars) ** 0.8
+        height = 18 + 82 * envelope * (0.55 + 0.45 * abs(math.sin(i * 1.7)))
+        delay = -((i * 0.37) % 1.5)
+        bars.append(f'<i style="--h:{height:.0f}%;--d:{delay:.2f}s"></i>')
+    return f'<div class="ss-eq" aria-hidden="true">{"".join(bars)}</div>'
 
 
 def header() -> str:
@@ -58,11 +63,11 @@ def header() -> str:
         <div class="ss-header">
           {logo_svg()}
           <div>
-            <div class="ss-title">SoundScape AI</div>
+            <div class="ss-title">SoundScape <span>AI</span></div>
             <div class="ss-tagline">Ses kaydından ortam türü tahmini ve adli ses analizi</div>
             <div class="ss-pills">{pill_html}</div>
           </div>
-          {_wave_svg()}
+          {_equalizer()}
         </div>
     """)
 
@@ -84,8 +89,8 @@ def scene_cards() -> str:
     for label in CLASSES:
         theme = scene_theme(label)
         cards.append(
-            f'<div class="ss-card ss-scene" style="--accent:{theme["accent"]}">'
-            f'<div class="ss-emoji" style="background:{theme["soft"]}">'
+            f'<div class="ss-card ss-scene" style="--accent:{theme["accent"]};--soft:{theme["soft"]}">'
+            f'<div class="ss-emoji">'
             f'{CLASS_ICONS.get(label, "")}</div><div><b>{html.escape(scene_name(label))}</b>'
             f'<span>{html.escape(SCENE_HINTS_TR.get(label, ""))}</span></div></div>'
         )
@@ -103,27 +108,26 @@ PIPELINE = [
 
 
 def pipeline() -> str:
-    parts = []
-    for i, (icon, title, text) in enumerate(PIPELINE, 1):
-        if i > 1:
-            parts.append('<div class="ss-arrow">›</div>')
-        parts.append(
-            f'<div class="ss-step"><div class="ss-n">ADIM {i}</div><b>{icon} {html.escape(title)}</b>'
-            f'<span>{html.escape(text)}</span></div>'
-        )
-    return f'<div class="ss-flow">{"".join(parts)}</div>'
+    """Numaralı ve birbirine çizgiyle bağlı analiz adımları."""
+    steps = "".join(
+        f'<div class="ss-step"><div class="ss-n">{i}</div><div class="ss-step-card">'
+        f'<div class="ss-step-icon">{icon}</div><b>{html.escape(title)}</b><span>{html.escape(text)}</span></div></div>'
+        for i, (icon, title, text) in enumerate(PIPELINE, 1)
+    )
+    return f'<div class="ss-flow">{steps}</div>'
 
 
-def _ring(confidence: float, color: str) -> str:
+def _ring(confidence: float) -> str:
+    """Güven halkası; sayfa açılınca dolarak çizilir (bkz. ``ss-ring`` animasyonu)."""
     r = 46
     circumference = 2 * math.pi * r
     filled = max(0.0, min(1.0, confidence)) * circumference
     return _one_line(f"""
         <div class="ss-ring">
           <svg viewBox="0 0 112 112" aria-hidden="true">
-            <circle cx="56" cy="56" r="{r}" fill="none" stroke="#e3e8ef" stroke-width="11"/>
-            <circle cx="56" cy="56" r="{r}" fill="none" stroke="{color}" stroke-width="11" stroke-linecap="round"
-              stroke-dasharray="{filled:.1f} {circumference:.1f}"/>
+            <circle class="ss-ring-track" cx="56" cy="56" r="{r}" fill="none" stroke="#e3e8ef" stroke-width="10"/>
+            <circle class="ss-ring-bar" cx="56" cy="56" r="{r}" fill="none" stroke="#ffffff" stroke-width="10"
+              stroke-linecap="round" stroke-dasharray="{filled:.1f} {circumference:.1f}"/>
           </svg>
           <div class="ss-ring-text"><div class="ss-ring-value">{fmt_percent(confidence)}</div>
           <div class="ss-ring-label">güven</div></div>
@@ -131,9 +135,23 @@ def _ring(confidence: float, color: str) -> str:
     """)
 
 
+def _runner_up(prediction: dict[str, Any]) -> str:
+    """İkinci en olası ortam; olasılıklar yoksa boş."""
+    probabilities = prediction.get("probabilities") or {}
+    ranked = sorted(probabilities.items(), key=lambda kv: kv[1], reverse=True)
+    if len(ranked) < 2:
+        return ""
+    label, p = ranked[1]
+    return (
+        f'<div class="ss-runner">İkinci sırada: {CLASS_ICONS.get(label, "")} '
+        f'<b>{html.escape(scene_name(label))}</b> · {fmt_percent(p)}</div>'
+    )
+
+
 def result_hero(prediction: dict[str, Any], n_warnings: int) -> str:
     label = prediction["label"]
     theme = scene_theme(label)
+    icon = CLASS_ICONS.get(label, "🎧")
     badges = []
     if prediction["is_demo"]:
         badges.append('<span class="ss-badge warn">⚠️ Demo modu</span>')
@@ -147,24 +165,29 @@ def result_hero(prediction: dict[str, Any], n_warnings: int) -> str:
         badges.append('<span class="ss-badge ok">🕵️ Adli uyarı yok</span>')
     return _one_line(f"""
         <div class="ss-hero" style="--accent:{theme['accent']};--soft:{theme['soft']}">
-          <div class="ss-icon">{CLASS_ICONS.get(label, '🎧')}</div>
+          <div class="ss-mark" aria-hidden="true">{icon}</div>
+          <div class="ss-icon">{icon}</div>
           <div class="ss-hero-text">
             <div class="ss-eyebrow" lang="tr">Tahmin edilen ortam</div>
             <div class="ss-scene-name">{html.escape(scene_name(label))}</div>
+            {_runner_up(prediction)}
             <div class="ss-badges">{''.join(badges)}</div>
           </div>
-          {_ring(prediction['confidence'], theme['accent'])}
+          {_ring(prediction['confidence'])}
         </div>
     """)
 
 
-def kpis(items: list[tuple[str, str]]) -> str:
-    cells = "".join(
-        f'<div class="ss-kpi"><div class="ss-kpi-label">{html.escape(k)}</div>'
-        f'<div class="ss-kpi-value">{html.escape(str(v))}</div></div>'
-        for k, v in items
-    )
-    return f'<div class="ss-kpis">{cells}</div>'
+def kpis(items: list[tuple[str, ...]]) -> str:
+    """Özet kutuları: ``(etiket, değer)`` ya da simgeli ``(etiket, değer, simge)``."""
+    cells = []
+    for label, value, *icon in items:
+        icon_html = f'<div class="ss-kpi-icon">{icon[0]}</div>' if icon else ""
+        cells.append(
+            f'<div class="ss-kpi">{icon_html}<div class="ss-kpi-label">{html.escape(label)}</div>'
+            f'<div class="ss-kpi-value">{html.escape(str(value))}</div></div>'
+        )
+    return f'<div class="ss-kpis">{"".join(cells)}</div>'
 
 
 _FINDING_ICON = {"warning": "⚠️", "info": "ℹ️", "ok": "✅"}
@@ -205,8 +228,9 @@ def model_status(info: dict[str, Any]) -> str:
 
 def footer(engine_version: str) -> str:
     return (
-        f'<div class="ss-footer">SoundScape AI · analiz motoru {html.escape(engine_version)} · '
-        "ortam türünü tahmin eder, konum tespiti yapmaz</div>"
+        f'<div class="ss-footer">{logo_svg("ss-mini-logo", "ss-logo-footer")}<b>SoundScape AI</b>'
+        f"<span>· analiz motoru {html.escape(engine_version)} · "
+        "ortam türünü tahmin eder, konum tespiti yapmaz</span></div>"
     )
 
 
