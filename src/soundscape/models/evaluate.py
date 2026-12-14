@@ -18,10 +18,12 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
+from sklearn.metrics import classification_report
 
 
 def evaluate(pipeline: Any, X: np.ndarray, y: Sequence[str]) -> dict[str, Any]:
-    raise NotImplementedError("YAPILACAK (2. kişi)")
+    y_pred = pipeline.predict(X)
+    return classification_report(y, y_pred, output_dict=True, zero_division=0)
 
 
 def plot_confusion_matrix(y_true: Sequence[str], y_pred: Sequence[str], labels: Sequence[str]):
