@@ -12,6 +12,7 @@ Bu dosya `python -m soundscape.models.train` (ve CNN deneyi için `python -m sou
 |---|---|---|---|
 | SVM (seçildi) | 0,83 | 0,79 | %83,3 |
 | Random Forest | 0,84 | 0,72 | %80,5 |
+| CNN, Log-Mel (deney) | – | 0,77 | %89,0 |
 
 Kazanan, doğrulama makro F1 değeri en yüksek olan model: **SVM**. Makro F1, her ortamın başarısını eşit ağırlıkla ortalar; örneği az olan ortamlardaki hatalar da sonuca yansır.
 
@@ -32,6 +33,22 @@ Kesinlik: model bu ortamı dediğinde ne kadar haklı. Duyarlılık: bu ortamdak
 ![Karışıklık matrisi](karisiklik_matrisi.png)
 
 Satırlar gerçek ortamı, sütunlar modelin tahminini gösterir; köşegen doğru tahminlerdir.
+
+## CNN deneyi (Log-Mel spektrogram)
+
+Aynı bölmeyle, spektrogram görüntüsünden doğrudan öğrenen küçük bir evrişimli sinir ağı (CNN) da eğitildi (28 tur, en iyi tur 16). Test sonucu: doğruluk **%91,0**, makro F1 **0,83** (SVM: %93,2 ve 0,89).
+
+| Ortam | CNN F1 | SVM F1 |
+|---|---|---|
+| Şehir merkezi / cadde | 1,00 | 0,99 |
+| Orman / doğa | 0,97 | 0,99 |
+| Ofis | 0,83 | 0,78 |
+| Ev | 0,77 | 0,83 |
+| Metro istasyonu | 0,59 | 0,87 |
+
+Bu veri boyutunda CNN, elle tasarlanmış özelliklerle çalışan SVM modelini geçemedi. Derin ağlar genellikle çok daha fazla veriyle üstünlük kazanır; burada her ortam için yalnızca birkaç düzine farklı kayıt yeri var. Uygulama bu yüzden ve daha hafif olduğu için SVM kullanıyor. Not: CNN doğrulama verisini erken durdurma için kullandı; SVM ise eğitim + doğrulama verisiyle yeniden eğitildi.
+
+![CNN karışıklık matrisi](cnn_karisiklik_matrisi.png)
 
 ## Düşük güven uyarısı
 

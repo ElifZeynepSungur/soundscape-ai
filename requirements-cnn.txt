@@ -1,0 +1,5 @@
+# CNN deneyi (python -m soundscape.models.cnn) için ek kurulum.
+# Uygulama ve testler buna ihtiyaç duymaz. Yalnızca CPU sürümü yeterli ve daha küçük:
+#   pip install -r requirements-cnn.txt --extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch>=2.2
