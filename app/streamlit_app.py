@@ -30,7 +30,13 @@ import streamlit as st  # noqa: E402
 from scipy.signal import lfilter  # noqa: E402
 
 from soundscape.audio.preprocess import AudioError  # noqa: E402
-from soundscape.config import CLIP_SECONDS, MIN_SECONDS, SUPPORTED_EXTENSIONS  # noqa: E402
+from soundscape.config import (  # noqa: E402
+    CLIP_SECONDS,
+    MIN_CONFIDENCE,
+    MIN_MARGIN,
+    MIN_SECONDS,
+    SUPPORTED_EXTENSIONS,
+)
 from soundscape.engine import ENGINE_VERSION, AnalysisResult, analyze_bytes  # noqa: E402
 from soundscape.models.predict import model_info  # noqa: E402
 from soundscape.report import plots  # noqa: E402
@@ -233,7 +239,8 @@ def tab_prediction(result: AnalysisResult) -> None:
     html(ui.section("📊", "Ortamların olasılıkları", "Model her ortam için bir olasılık verir; toplamları %100"))
     chart(plots.probability_figure(pred["probabilities"]),
           f"Tahmin {pred['n_clips']} pencerenin ortalamasıdır. Belirsizlik uyarısı, en yüksek olasılık "
-          "%50'nin altındaysa ya da ilk iki ortam arasındaki fark 15 puandan azsa gösterilir.")
+          f"%{MIN_CONFIDENCE * 100:.0f} altındaysa ya da ilk iki ortam arasındaki fark "
+          f"{MIN_MARGIN * 100:.0f} puandan azsa gösterilir.")
     if pred["n_clips"] > 1:
         html(ui.section("⏱️", "Zaman içinde tahmin", "Her 10 saniyelik pencerenin sonucu; koyu renk daha olası"))
         chart(plots.timeline_figure(pred, duration))

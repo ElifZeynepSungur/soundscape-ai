@@ -60,7 +60,7 @@ boyutunu ve tahmin süresini verir. Gerekirse şu uyarılar da çıkar:
 | Uyarı | Anlamı |
 |---|---|
 | ⚠️ **DEMO MODU** | Eğitilmiş model henüz yok; skorlar rastgeledir. Model eklenince kendiliğinden kalkar (bölüm 6). |
-| ❓ **Model bu kayıt için emin değil** | En yüksek olasılık %50'nin altında ya da ilk iki ortamın farkı 15 puandan az. Kayıt bu beş ortamdan hiçbirine benzemiyor olabilir. |
+| ❓ **Model bu kayıt için emin değil** | En yüksek olasılık %80'in altında ya da ilk iki ortamın farkı 10 puandan az. Kayıt bu beş ortamdan hiçbirine benzemiyor olabilir. |
 | 🕵️ **Uyarı var** | Adli analizde en az bir uyarı bulundu; ayrıntısı **Adli analiz** sekmesinde. |
 
 ### Sekmeler

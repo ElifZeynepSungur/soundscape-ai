@@ -18,6 +18,7 @@ MANIFEST_PATH = DATA_DIR / "manifest.csv"
 FEATURES_PATH = FEATURES_DIR / "features.npz"
 MODELS_DIR = PROJECT_ROOT / "models"
 DEFAULT_MODEL_PATH = MODELS_DIR / "best_model.joblib"
+RESULTS_DIR = PROJECT_ROOT / "docs" / "sonuclar"  # eğitimin ürettiği tablolar ve grafikler
 
 # --- Ses ---------------------------------------------------------------------
 SAMPLE_RATE = 22_050  # Hz; her dosya bu örnekleme hızına çevrilir
@@ -40,6 +41,9 @@ CLASS_NAMES_TR = {
 }
 
 # --- Düşük güven uyarısı -----------------------------------------------------
-# YAPILACAK (2. kişi): iki eşiği de doğrulama verisine göre ayarla.
-MIN_CONFIDENCE = 0.50  # en yüksek olasılık bunun altındaysa -> belirsiz
-MIN_MARGIN = 0.15  # 1. ile 2. olasılığın farkı bunun altındaysa -> belirsiz
+# Eğitim + doğrulama verisinin çapraz doğrulama tahminlerinden seçildi (bkz.
+# docs/sonuclar/ozet.md): uyarı çıkmayan tahminlerin en az %95'i doğru olacak
+# biçimde en az uyarı. Testte tahminlerin %88'inde uyarı çıkmadı ve bunların
+# %99'u doğruydu. Model yeniden eğitilince train.py yeni öneriyi yazdırır.
+MIN_CONFIDENCE = 0.80  # en yüksek olasılık bunun altındaysa -> belirsiz
+MIN_MARGIN = 0.10  # 1. ile 2. olasılığın farkı bunun altındaysa -> belirsiz

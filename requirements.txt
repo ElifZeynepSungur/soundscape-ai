@@ -10,7 +10,9 @@ soundfile>=0.12
 mutagen>=1.47
 
 # Makine öğrenmesi
-scikit-learn>=1.4
+# Sabit: models/best_model.joblib bu sürümle kaydedildi; sürüm değişirse modeli
+# yeniden eğitin (python -m soundscape.models.train).
+scikit-learn>=1.9.1,<1.10
 
 # Görselleştirme ve uygulama
 matplotlib>=3.8
@@ -23,4 +25,4 @@ fpdf2>=2.9            # PDF'teki renk geçişleri ve tablo biçimleri için
 # Test
 pytest>=8.0
 
-# İsteğe bağlı (3. aşama, CNN): ayrıca kurulur -> pip install torch
+# İsteğe bağlı CNN deneyi için: pip install -r requirements-cnn.txt
