@@ -6,7 +6,9 @@ SÖZLEŞME: ``predict`` / ``predict_signal`` şunu döndürür:
         "label": "office",                      # koddaki sınıf etiketi
         "confidence": 0.81,                     # o etiketin olasılığı (güven)
         "probabilities": {"office": 0.81, ...}, # her sınıfın olasılığı, toplamı 1
-        "uncertain": False,                     # düşük güven uyarısı
+        "uncertain": False,                     # düşük güven uyarısı (tanınmayan seste de True)
+        "unfamiliar": False,                    # eğitim kayıtlarına benzemiyor: "label" güvenilir değil
+        "distance_ratio": 0.7,                  # eğitim kayıtlarına uzaklık / sınır; ölçülemezse None
         "is_demo": False,                       # model eğitilene kadar True
         "n_clips": 3,                           # incelenen 10 sn'lik pencere sayısı
         "clip_probabilities": [[...], ...],     # her pencerenin olasılıkları, zaman çizelgesi için
@@ -39,6 +41,7 @@ from soundscape.config import (
     MIN_MARGIN,
     SAMPLE_RATE,
 )
+from soundscape.models.familiarity import distances
 
 
 # --- Model dosyasını kaydetme ve yükleme --------------------------------------
@@ -138,6 +141,20 @@ def model_metrics(model_path: str | Path | None = None) -> dict[str, Any]:
     return metrics if isinstance(metrics, dict) else {}
 
 
+def _distance_ratio(X: np.ndarray, model_path: str | Path | None) -> float | None:
+    """Pencerelerin eğitim kayıtlarına ortanca uzaklığının sınıra oranı; 1'den büyükse ses tanınmıyor.
+
+    Demo modunda ve bu kontrol eklenmeden önce kaydedilmiş modellerde ``None``.
+    """
+    path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
+    if not path.exists():
+        return None
+    familiarity = _load_cached(str(path), path.stat().st_mtime).get("familiarity")
+    if not familiarity:
+        return None
+    return float(np.median(distances(familiarity, X)) / familiarity["limit"])
+
+
 # --- Tahmin -------------------------------------------------------------------
 def is_uncertain(
     probabilities: dict[str, float],
@@ -167,11 +184,15 @@ def predict_signal(
 
     probabilities = {c: float(p) for c, p in zip(classes, mean_probs)}
     label = max(probabilities, key=probabilities.__getitem__)
+    ratio = _distance_ratio(X, model_path)
+    unfamiliar = ratio is not None and ratio > 1
     return {
         "label": label,
         "confidence": probabilities[label],
         "probabilities": probabilities,
-        "uncertain": is_uncertain(probabilities),
+        "uncertain": unfamiliar or is_uncertain(probabilities),
+        "unfamiliar": unfamiliar,
+        "distance_ratio": ratio,
         "is_demo": is_demo,
         "n_clips": len(clips),
         "clip_probabilities": clip_probs.tolist(),

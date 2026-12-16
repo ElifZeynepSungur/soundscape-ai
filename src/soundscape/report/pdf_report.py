@@ -37,14 +37,17 @@ from soundscape.report.presentation import (
     FORENSIC_NOTICE,
     SCENE_HINTS_TR,
     SEVERITY_TR,
-    UNCERTAIN_NOTICE,
+    UNFAMILIAR_HINT,
+    UNFAMILIAR_THEME,
     all_findings,
     band_rows,
+    confidence_badge,
     dominant_rows,
     fmt_duration,
     fmt_percent,
     fmt_size,
     metadata_rows,
+    prediction_notice,
     scene_name,
     scene_theme,
     signal_rows,
@@ -328,7 +331,8 @@ def _cover(pdf: _Report, generated_at: datetime) -> None:
 
 
 def _result_card(pdf: _Report, pred: dict[str, Any], n_warnings: int) -> None:
-    theme = scene_theme(pred["label"])
+    unfamiliar = pred.get("unfamiliar", False)  # ortam adı ve yüzde yazılmaz: ikisi de yanıltıcı olur
+    theme = UNFAMILIAR_THEME if unfamiliar else scene_theme(pred["label"])
     accent, soft = _rgb(theme["accent"]), _rgb(theme["soft"])
     x, y, w, h = pdf.l_margin, pdf.get_y(), pdf.content_width, 40
     with pdf.use_pattern(LinearGradient(x, y, x + w, y, [soft, WHITE])):
@@ -343,29 +347,34 @@ def _result_card(pdf: _Report, pred: dict[str, Any], n_warnings: int) -> None:
     pdf.set_font("DejaVu", "B", 7.5)
     pdf.set_text_color(*INK_2)
     pdf.set_char_spacing(0.8)
-    pdf.cell(0, 4, "TAHMİN EDİLEN ORTAM")
+    pdf.cell(0, 4, "ORTAM BELİRLENEMEDİ" if unfamiliar else "TAHMİN EDİLEN ORTAM")
     pdf.set_char_spacing(0)
     pdf.set_xy(x + 8, y + 10.5)
     pdf.set_font("DejaVu", "B", 21)
     pdf.set_text_color(*INK)
-    pdf.cell(0, 10, scene_name(pred["label"]))
+    pdf.cell(0, 10, "Tanınmayan ses" if unfamiliar else scene_name(pred["label"]))
     hint = SCENE_HINTS_TR.get(pred["label"])
-    if hint:
+    if unfamiliar:
+        line = UNFAMILIAR_HINT
+    else:
+        line = f"Tipik sesler: {hint.lower()}" if hint else ""
+    if line:
         pdf.set_xy(x + 8, y + 21)
         pdf.set_font("DejaVu", size=8.5)
         pdf.set_text_color(*INK_2)
-        pdf.cell(0, 5, f"Tipik sesler: {hint.lower()}")
+        pdf.cell(0, 5, line)
 
     bx, by = x + 8, y + 28.5
     badges = []
     if pred["is_demo"]:
         badges.append(("Demo modu", "warn"))
-    badges.append(("Belirsiz tahmin", "warn") if pred["uncertain"] else ("Net tahmin", "ok"))
+    badges.append(confidence_badge(pred))
     badges.append((f"{n_warnings} adli uyarı", "warn") if n_warnings else ("Adli uyarı yok", "ok"))
     for text, kind in badges:
         bx += pdf.badge(bx, by, text, kind) + 2
 
-    pdf.ring(x + w - 22, y + h / 2, 13, pred["confidence"], accent)
+    if not unfamiliar:
+        pdf.ring(x + w - 22, y + h / 2, 13, pred["confidence"], accent)
     pdf.set_text_color(*INK)
     pdf.set_xy(pdf.l_margin, y + h + 4)
 
@@ -411,8 +420,8 @@ def build_pdf_report(result: Any, generated_at: datetime | None = None) -> bytes
     else:
         if pred["is_demo"]:
             pdf.callout(DEMO_NOTICE, "warning")
-        if pred["uncertain"]:
-            pdf.callout(UNCERTAIN_NOTICE, "warning")
+        if notice := prediction_notice(pred):
+            pdf.callout(notice, "warning")
         pdf.png(plots.probability_png(pred["probabilities"]),
                 f"Her ortamın olasılığı; tahmin edilen ortam kendi rengiyle gösterilir. "
                 f"Sonuç {pred['n_clips']} adet 10 saniyelik pencerenin ortalamasıdır.")

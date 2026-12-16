@@ -113,6 +113,7 @@ def test_training_end_to_end(tmp_path, monkeypatch):
     assert bundle["model_name"] in {"SVM", "Random Forest"}
     assert 0.9 <= bundle["accuracy"] <= 1.0
     assert set(bundle["metrics"]["candidates"]) == {"svm", "random_forest"}
+    assert bundle["familiarity"]["limit"] > 0
     for name in ("karisiklik_matrisi.png", "yanlis_tahminler.csv", "sonuclar.json", "ozet.md"):
         assert (results / name).exists(), name
     saved = json.loads((results / "sonuclar.json").read_text(encoding="utf-8"))

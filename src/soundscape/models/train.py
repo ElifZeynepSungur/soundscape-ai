@@ -13,6 +13,7 @@ Adımlar:
 4. Adaylar doğrulama verisinde karşılaştırılır: makro F1, doğruluk, tahmin
    süresi. Düşük güven eşikleri, kazananın eğitim + doğrulama verisindeki
    çapraz doğrulama tahminlerinden önerilir (``suggest_thresholds``).
+   Aynı veriden tanınmayan ses sınırı da hesaplanır (``familiarity.py``).
 5. Kazanan model eğitim + doğrulama verisiyle yeniden eğitilir, test
    verisinde YALNIZCA BİR KEZ değerlendirilir ve ``models/best_model.joblib``
    olarak kaydedilir.
@@ -47,6 +48,7 @@ from soundscape.models.evaluate import (
     suggest_thresholds,
     time_inference,
 )
+from soundscape.models.familiarity import distances, fit_familiarity
 from soundscape.models.predict import save_model_bundle
 from soundscape.models.summary import save_json, write_summary
 
@@ -210,6 +212,7 @@ def _train() -> None:
                             cv=GroupKFold(n_splits=5), method="predict_proba", n_jobs=-1)
     thresholds = suggest_thresholds(oof, y[train_val], np.unique(y[train_val]))
     thresholds["n"] = int(len(train_val))
+    familiarity = fit_familiarity(X[train_val], groups[train_val])
 
     # --- 3. Kazananı eğitim + doğrulama ile yeniden eğit, testte bir kez değerlendir -
     best_model = clone(val_model)
@@ -223,6 +226,8 @@ def _train() -> None:
     ordered = np.sort(test_proba, axis=1)
     sure = (ordered[:, -1] >= thresholds["min_confidence"]) & (
         ordered[:, -1] - ordered[:, -2] >= thresholds["min_margin"])
+    familiar = distances(familiarity, X[test]) <= familiarity["limit"]
+    sure &= familiar  # uygulamadaki gibi: tanınmayan ses hiçbir zaman "net" sayılmaz
     correct = test_pred == y[test]
     thresholds["test_coverage"] = float(sure.mean())
     thresholds["test_accuracy_sure"] = float(correct[sure].mean()) if sure.any() else float("nan")
@@ -238,6 +243,8 @@ def _train() -> None:
         "test": test_report,
         "test_confusion": confusion(y[test], test_pred, labels).tolist(),
         "thresholds": thresholds,
+        "familiarity": {"limit": familiarity["limit"], "coverage": familiarity["coverage"],
+                        "test_unfamiliar": float((~familiar).mean())},
     }
     extra = {
         "model_name": MODEL_NAMES[winner],
@@ -247,7 +254,7 @@ def _train() -> None:
         "sklearn_version": sklearn.__version__,
         "params": _plain(searches[winner].best_params_),
     }
-    path = save_model_bundle(best_model, metrics=_plain(metrics), **extra)
+    path = save_model_bundle(best_model, metrics=_plain(metrics), familiarity=familiarity, **extra)
 
     # --- 4. Dosya başına süre (kaydedilen modelle, uygulamadaki gibi) --------------
     files = [PROJECT_ROOT / p for p in paths[test][:TIMING_FILES]]
@@ -255,7 +262,7 @@ def _train() -> None:
     if files:
         metrics["seconds_per_file"] = time_inference(files, model_path=path)
         metrics["timed_files"] = len(files)
-        path = save_model_bundle(best_model, metrics=_plain(metrics), **extra)
+        path = save_model_bundle(best_model, metrics=_plain(metrics), familiarity=familiarity, **extra)
 
     # --- 5. Sonuç dosyaları -----------------------------------------------------------
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -280,6 +287,8 @@ def _train() -> None:
           f"{test_report['macro avg']['f1-score']:.3f} | yanlış tahmin {len(wrong)}/{len(test)}")
     print(f"Önerilen eşikler: MIN_CONFIDENCE={thresholds['min_confidence']:.2f}, "
           f"MIN_MARGIN={thresholds['min_margin']:.2f}")
+    print(f"Tanınmayan ses sınırı {familiarity['limit']:.1f} | testte sınırı aşan "
+          f"{(~familiar).sum()}/{len(test)} kayıt")
     print(f"Model kaydedildi: {path}")
     print(f"Sonuçlar: {RESULTS_DIR}")
 

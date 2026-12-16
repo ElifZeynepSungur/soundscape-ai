@@ -251,6 +251,25 @@ Sorumlu: 2. kişi. `python -m soundscape.models.train` şu adımları izler:
 6. **Çıktılar:** `docs/sonuclar/` klasörüne `sonuclar.json`, `ozet.md`,
    `karisiklik_matrisi.png` ve `yanlis_tahminler.csv` yazılır.
 
+**Tanınmayan sesler.** RBF çekirdekli SVM, eğitim kayıtlarından uzak her
+noktada aynı olasılıkları verir. Kaydedilen modelde bu cevap "ev, %95" idi:
+düdük, beyaz gürültü ve internetten alınan bir orman kaydı (RMS -26 dBFS;
+eğitimdeki orman kayıtlarının ortancası -59 dBFS) hep bu sonucu alıyordu.
+`models/familiarity.py` bu yüzden kaydın ölçeklenmiş özellik uzayında en yakın
+eğitim kaydına uzaklığını ölçer; uzun kayıtlarda pencerelerin ortancası alınır.
+Sınır (21,1), `GroupKFold(5)` ile görülmemiş yerlerdeki kayıtların %95'i altında
+kalacak biçimde seçildi. Testte 221 kaydın hiçbiri sınırı aşmadı. Sınır
+aşılınca `unfamiliar` ve `uncertain` `True` olur; ekran ve PDF ortam adı yerine
+"Tanınmayan ses" yazar.
+
+Kayıtların seviyesi, frekans dengesi ve sıkıştırması değiştirilmiş kopyalarıyla
+eğitmek de denendi. Çapraz doğrulamada bozulmuş kayıtlarda doğruluk %47'den
+%79'a çıktı, ama temiz kayıtlarda %86'dan %81'e düştü ve internetten alınan iki
+örnek kayıt yine yanlış tahmin edildi; bu yüzden model değiştirilmedi.
+
+Kontrol bir güvence değildir: eğitim kayıtlarına benzeyen ama başka bir yerde
+alınmış bir ses (örneğin otobüs içi) sınırın altında kalabilir.
+
 **SVM olasılıkları.** SVM'de `SVC(probability=True)` kullanılıyor. scikit-learn
 1.9 bunun yerine `CalibratedClassifierCV` öneriyor ve seçeneğin 1.11'de
 kalkacağını söylüyor. Önerilen yöntem denendi: doğruluk aynı kaldı, ama hemen

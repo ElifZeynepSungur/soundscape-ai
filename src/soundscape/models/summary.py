@@ -141,6 +141,20 @@ def write_summary(results_dir: Path = RESULTS_DIR) -> Path | None:
         f"{_pct(th.get('test_accuracy_uncertain'))} |",
         "",
     ]
+    if "familiarity" in m:
+        fam = m["familiarity"]
+        lines += [
+            "## Tanınmayan ses kontrolü",
+            "",
+            "Model her kayda beş ortamdan birini söylemek zorundadır; eğitim kayıtlarının "
+            "hiçbirine benzemeyen bir seste bu cevap anlamsız olur, ama olasılık yine "
+            "yüksek çıkar. Bu yüzden kaydın en yakın eğitim kaydına uzaklığı ölçülür ve "
+            f"**{_num(fam['limit'], 1)}** sınırı aşılırsa uygulama ortam söylemez. Sınır, "
+            f"görülmemiş yerlerdeki gerçek kayıtların {_pct(fam['coverage'], 0)}'i altında "
+            f"kalacak biçimde seçildi. Testte sınırı aşan kayıt "
+            f"oranı {_pct(fam['test_unfamiliar'])}. Yukarıdaki test sütununda bu kayıtlar da belirsiz sayılır.",
+            "",
+        ]
     if "seconds_per_file" in m:
         lines += [
             "## Süre",

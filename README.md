@@ -122,6 +122,12 @@ Düşük güven uyarısının eşikleri (en yüksek olasılık %80, ilk iki orta
 tahminlerin %88'inde uyarı çıkmadı ve bunların %99'u doğruydu; "belirsiz"
 denenlerin ise yalnızca yarısı doğruydu.
 
+Model yalnızca bu beş ortamı bilir. Eğitim kayıtlarının hiçbirine benzemeyen
+bir seste (düdük, stüdyoda düzenlenmiş efekt, çok yüksek sesli kayıt) olasılık
+yine yüksek çıkabildiği için ayrı bir kontrol var: böyle bir kayıtta uygulama
+ortam adı yerine **tanınmayan ses** yazar. Testteki 221 gerçek kaydın hiçbiri
+yanlışlıkla tanınmayan sayılmadı.
+
 Karşılaştırma tabloları, karışıklık matrisi, en emin olunan yanlış tahminler
 ve CNN deneyi: [docs/sonuclar/ozet.md](docs/sonuclar/ozet.md).
 
@@ -173,7 +179,7 @@ ekipçe karar verilerek değiştirilir.
 | `save_model_bundle(pipeline, **extra)` | `models.predict` | `models/best_model.joblib`; kısa ek bilgiler (ör. `model_name`, `accuracy`) uygulamada görünür |
 | `model_info()` | `models.predict` | demo mu eğitilmiş mi, artı bu ek bilgiler |
 | `model_metrics()` | `models.predict` | eğitimde kaydedilen başarı ölçüleri (karşılaştırma, test raporu, eşikler) |
-| `predict(path)` / `predict_signal(y, sr)` | `models.predict` | `label`, `confidence`, `probabilities`, `uncertain`, `is_demo`, ... |
+| `predict(path)` / `predict_signal(y, sr)` | `models.predict` | `label`, `confidence`, `probabilities`, `uncertain`, `unfamiliar`, `is_demo`, ... |
 
 `extract_features` değiştirilirse `FEATURE_VERSION` da artırılmalıdır; eski
 özelliklerle eğitilmiş modeller o zaman yüklenmeyi reddeder.
@@ -209,6 +215,7 @@ Açık işler kodda `YAPILACAK (N. kişi)` olarak işaretlenir; şu anda açık 
 - [x] Modüler analiz motoru
 - [x] Model karşılaştırma ve hata analizi
 - [x] Düşük güven uyarısı (eşikler çapraz doğrulamayla ayarlandı)
+- [x] Tanınmayan ses kontrolü
 - [x] Otomatik testler
 - [x] Ayrıntılı README
 
