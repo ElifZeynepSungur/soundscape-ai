@@ -1,0 +1,16 @@
+dosya,gercek,tahmin,guven
+data/processed/home/b029_20_30.wav,Ev,Ofis,0.96
+data/processed/office/a099_250_260.wav,Ofis,Ev,0.92
+data/processed/home/b029_30_40.wav,Ev,Ofis,0.78
+data/processed/home/b029_90_100.wav,Ev,Ofis,0.72
+data/processed/home/b029_0_10.wav,Ev,Ofis,0.72
+data/processed/office/a099_260_270.wav,Ofis,Ev,0.71
+data/processed/home/b029_60_70.wav,Ev,Ofis,0.66
+data/processed/city_center/a005_100_110.wav,Şehir merkezi / cadde,Metro istasyonu,0.62
+data/processed/forest_path/a097_100_110.wav,Orman / doğa,Ev,0.59
+data/processed/home/b029_220_230.wav,Ev,Ofis,0.56
+data/processed/metro_station/a087_150_160.wav,Metro istasyonu,Ev,0.56
+data/processed/metro_station/a087_240_250.wav,Metro istasyonu,Ev,0.54
+data/processed/home/b029_50_60.wav,Ev,Ofis,0.51
+data/processed/home/b029_180_190.wav,Ev,Ofis,0.46
+data/processed/forest_path/a097_90_100.wav,Orman / doğa,Ofis,0.37

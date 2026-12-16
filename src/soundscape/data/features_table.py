@@ -1,18 +1,18 @@
-"""Feature table: the hand-off file from Person 1 to Person 2.
+"""Özellik tablosu: 1. kişinin 2. kişiye teslim ettiği dosya.
 
-CONTRACT: ``data/features/features.npz`` holds
+SÖZLEŞME: ``data/features/features.npz`` şunları içerir:
 
-    X               float32 (n_clips, FEATURE_DIM)
-    y               str     (n_clips,)   class label
-    groups          str     (n_clips,)   recording location, for group splits
-    folds           int     (n_clips,)   official DCASE test fold 1-4 (0 = unknown)
-    paths           str     (n_clips,)   processed file, for error analysis
-    feature_names   str     (FEATURE_DIM,)
-    feature_version str     scalar
+    X               float32 (kayıt sayısı, FEATURE_DIM)  özellik vektörleri
+    y               str     (kayıt sayısı,)   sınıf etiketi
+    groups          str     (kayıt sayısı,)   kayıt yeri, gruplu bölme için
+    folds           int     (kayıt sayısı,)   resmî DCASE test katmanı 1-4 (0 = bilinmiyor)
+    paths           str     (kayıt sayısı,)   işlenmiş dosya, hata analizi için
+    feature_names   str     (FEATURE_DIM,)    özellik adları
+    feature_version str     tek değer         özellik sürümü
 
-The file is small (a few MB): share it with Person 2 instead of the audio.
+Dosya küçüktür (birkaç MB): ses dosyaları yerine bunu 2. kişiyle paylaşın.
 
-Run:  python -m soundscape.data.features_table      (after soundscape.data.organize)
+Çalıştırma:  python -m soundscape.data.features_table      (soundscape.data.organize'dan sonra)
 """
 
 from __future__ import annotations
@@ -41,12 +41,12 @@ def save_feature_table(
 ) -> Path:
     X = np.asarray(X, dtype=np.float32)
     if X.ndim != 2 or X.shape[1] != FEATURE_DIM:
-        raise ValueError(f"X must have shape (n, {FEATURE_DIM}), got {X.shape}")
+        raise ValueError(f"X'in boyutu (n, {FEATURE_DIM}) olmalı, gelen: {X.shape}")
     if not len(y) == len(groups) == len(paths) == len(X):
-        raise ValueError("X, y, groups and paths must have the same length")
+        raise ValueError("X, y, groups ve paths aynı uzunlukta olmalı")
     folds = np.zeros(len(X), dtype=int) if folds is None else np.asarray(folds, dtype=int)
     if len(folds) != len(X):
-        raise ValueError("folds must have the same length as X")
+        raise ValueError("folds, X ile aynı uzunlukta olmalı")
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
@@ -68,7 +68,7 @@ def load_feature_table(path: str | Path = FEATURES_PATH) -> dict[str, Any]:
     version = str(table["feature_version"])
     if version != FEATURE_VERSION:
         raise ValueError(
-            f"Feature table is '{version}' but code is '{FEATURE_VERSION}'. Rebuild it."
+            f"Özellik tablosu '{version}' sürümünde ama kod '{FEATURE_VERSION}' sürümünde. Tabloyu yeniden oluşturun."
         )
     return table
 
@@ -83,18 +83,18 @@ def build_feature_table(
     out_path: str | Path = FEATURES_PATH,
     n_jobs: int = -1,
 ) -> Path:
-    """Run ``extract_features`` on every manifest row with status "ok" (in parallel)."""
+    """Manifest'te durumu "ok" olan her kayıt için ``extract_features`` çalıştırır (paralel)."""
     manifest = pd.read_csv(manifest_path)
     ok = manifest[manifest["status"] == "ok"].reset_index(drop=True)
     if ok.empty:
-        raise ValueError(f"no usable clips in {manifest_path}")
-    print(f"extracting features from {len(ok)} clips...", flush=True)
+        raise ValueError(f"{manifest_path} içinde kullanılabilir kayıt yok")
+    print(f"{len(ok)} kayıttan özellik çıkarılıyor...", flush=True)
     rows = Parallel(n_jobs=n_jobs, verbose=5)(delayed(_features_for)(p) for p in ok["path"])
     out = save_feature_table(
         np.vstack(rows), ok["label"].tolist(), ok["group_id"].astype(str).tolist(),
         ok["path"].tolist(), out_path=out_path, folds=ok["fold"].tolist(),
     )
-    print(f"saved {len(ok)} x {FEATURE_DIM} features -> {out}", flush=True)
+    print(f"{len(ok)} x {FEATURE_DIM} özellik kaydedildi -> {out}", flush=True)
     return out
 
 

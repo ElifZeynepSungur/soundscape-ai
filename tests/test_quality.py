@@ -11,7 +11,7 @@ def codes(y):
 
 
 def test_clean_sine_levels():
-    stats = signal_stats(synth("sine"), SAMPLE_RATE)  # amplitude 0.5
+    stats = signal_stats(synth("sine"), SAMPLE_RATE)  # genlik 0,5
     assert stats["peak_dbfs"] == pytest.approx(-6.02, abs=0.05)
     assert stats["rms_dbfs"] == pytest.approx(-9.03, abs=0.05)
     assert stats["crest_factor_db"] == pytest.approx(3.01, abs=0.05)
@@ -35,9 +35,9 @@ def test_dc_offset_is_flagged():
 
 
 def test_very_quiet_is_flagged():
-    assert "very_quiet" in codes(0.001 * synth("noise"))  # about -80 dBFS
+    assert "very_quiet" in codes(0.001 * synth("noise"))  # yaklaşık -80 dBFS
 
 
 def test_quiet_office_level_is_not_a_defect():
-    y = 0.008 * synth("noise")  # about -62 dBFS, the median office level
+    y = 0.008 * synth("noise")  # yaklaşık -62 dBFS, ofis kayıtlarının ortanca seviyesi
     assert codes(y) == set()

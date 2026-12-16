@@ -1,1 +1,1 @@
-"""Dataset download, organisation, validation and feature tables (owner: Person 1)."""
+"""Veri setini indirme, düzenleme, doğrulama ve özellik tabloları (sorumlu: 1. kişi)."""

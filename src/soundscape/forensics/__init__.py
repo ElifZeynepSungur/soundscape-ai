@@ -1,1 +1,1 @@
-"""File integrity (SHA-256) and metadata analysis (owner: Person 1)."""
+"""Dosya bütünlüğü (SHA-256) ve metadata analizi (sorumlu: 1. kişi)."""

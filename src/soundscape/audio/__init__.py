@@ -1,1 +1,1 @@
-"""Audio loading, preprocessing and feature extraction (owner: Person 1)."""
+"""Ses yükleme, ön işleme ve özellik çıkarma (sorumlu: 1. kişi)."""

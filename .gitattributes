@@ -1,7 +1,7 @@
-# Same line endings on Windows, macOS and Linux
+# Windows, macOS ve Linux'ta aynı satır sonları
 * text=auto eol=lf
 
-# Binary data that must never be converted
+# Asla dönüştürülmemesi gereken ikili (binary) dosyalar
 *.wav binary
 *.mp3 binary
 *.flac binary

@@ -1,9 +1,9 @@
-"""Audio file metadata and forensic checks (owner: Person 1).
+"""Ses dosyası metadata'sı ve adli kontroller (sorumlu: 1. kişi).
 
-``read_metadata`` collects what a file says about itself: container
-signature, technical properties, embedded tags, WAV chunk inventory and
-Broadcast WAV (bext) origin fields. ``forensic_findings`` turns that into
-cautious, human-readable observations. They are indications, never proof.
+``read_metadata`` dosyanın kendisi hakkında söylediklerini toplar: dosya
+imzası, teknik özellikler, gömülü etiketler, WAV bölümlerinin listesi ve
+Yayın WAV (bext) kaynak alanları. ``forensic_findings`` bunlardan temkinli,
+okunabilir gözlemler çıkarır. Bunlar ipucudur, asla kesin kanıt değildir.
 """
 
 from __future__ import annotations
@@ -53,9 +53,9 @@ def _text(raw: bytes) -> str:
     return raw.split(b"\0", 1)[0].decode("latin-1", "replace").strip()
 
 
-# --- Container ------------------------------------------------------------------------
+# --- Dosya biçimi ---------------------------------------------------------------------
 def detect_container(path: str | Path) -> str | None:
-    """Real format from the file's first bytes ("magic numbers"), whatever its extension."""
+    """Dosyanın gerçek biçimi, uzantısına bakılmadan ilk baytlarından ("sihirli sayılar") bulunur."""
     with open(path, "rb") as f:
         head = f.read(12)
     if head[:4] in (b"RIFF", b"RF64") and head[8:12] == b"WAVE":
@@ -74,11 +74,11 @@ def detect_container(path: str | Path) -> str | None:
 
 
 def read_riff_chunks(path: str | Path) -> dict[str, Any]:
-    """WAV chunk inventory, LIST/INFO tags and Broadcast WAV (bext) fields.
+    """WAV bölümlerinin listesi, LIST/INFO etiketleri ve Yayın WAV (bext) alanları.
 
-    Audio data is skipped, never read. ``size_matches`` compares the size the
-    header declares with the real file size: a mismatch means the file was
-    truncated or had data appended.
+    Ses verisinin kendisi atlanır, hiç okunmaz. ``size_matches`` başlıkta
+    yazan boyutu gerçek dosya boyutuyla karşılaştırır: uyuşmazlık, dosyanın
+    kesildiğini ya da sonuna veri eklendiğini gösterir.
     """
     out: dict[str, Any] = {"chunks": [], "info": {}, "bext": {}, "size_matches": None}
     with open(path, "rb") as f:
@@ -121,15 +121,15 @@ def read_riff_chunks(path: str | Path) -> dict[str, Any]:
     return out
 
 
-# --- Metadata -------------------------------------------------------------------------
+# --- Metadata --------------------------------------------------------------------------
 def read_metadata(path: str | Path, include_filesystem: bool = True) -> dict[str, Any]:
-    """Technical properties, tags, container checks and (optionally) file-system times.
+    """Teknik özellikler, etiketler, biçim kontrolleri ve (istenirse) dosya sistemi zamanları.
 
-    Never raises for a readable path: problems are reported under ``*_error``
-    keys so the app can still show what it found.
+    Okunabilen bir yol için hiçbir zaman hata fırlatmaz: sorunlar ``*_error``
+    anahtarlarına yazılır, böylece uygulama bulabildiklerini yine de gösterir.
 
-    Set ``include_filesystem=False`` for temporary copies (e.g. uploads), whose
-    timestamps say nothing about the original file.
+    Geçici kopyalar için (ör. yüklenen dosyalar) ``include_filesystem=False``
+    verilir; onların zaman bilgileri özgün dosya hakkında bir şey söylemez.
     """
     p = Path(path)
     meta: dict[str, Any] = {"file_name": p.name, "extension": p.suffix.lower().lstrip(".")}
@@ -138,7 +138,7 @@ def read_metadata(path: str | Path, include_filesystem: bool = True) -> dict[str
     meta["file_size_bytes"] = st.st_size
     if include_filesystem:
         meta["modified_utc"] = _iso_utc(st.st_mtime)
-        meta["ctime_utc"] = _iso_utc(st.st_ctime)  # creation on Windows, change on Linux
+        meta["ctime_utc"] = _iso_utc(st.st_ctime)  # Windows'ta oluşturulma, Linux'ta değişiklik zamanı
 
     meta["detected_container"] = detect_container(p)
 
@@ -166,7 +166,7 @@ def read_metadata(path: str | Path, include_filesystem: bool = True) -> dict[str
         with sf.SoundFile(str(p)) as snd:
             tags.update({k: str(v)[:200] for k, v in snd.copy_metadata().items()})
     except Exception:
-        pass  # unreadable files are already reported under technical_error
+        pass  # okunamayan dosyalar zaten technical_error altında bildiriliyor
     meta["tags"] = tags
 
     if meta["detected_container"] == "wav":
@@ -178,16 +178,17 @@ def read_metadata(path: str | Path, include_filesystem: bool = True) -> dict[str
     return meta
 
 
-# --- Findings -------------------------------------------------------------------------
+# --- Bulgular -------------------------------------------------------------------------
 def _finding(code: str, severity: str, message: str) -> dict[str, str]:
     return {"code": code, "severity": severity, "message": message}
 
 
 def forensic_findings(meta: dict[str, Any], cutoff_hz: float | None = None) -> list[dict[str, str]]:
-    """Cautious observations (Turkish, shown to the user) from ``read_metadata``.
+    """``read_metadata`` sonucundan temkinli gözlemler (Türkçe, kullanıcıya gösterilir).
 
-    ``cutoff_hz`` comes from ``audio.spectral.spectral_cutoff`` on the signal
-    at its native sample rate. Severity is "warning" or "info".
+    ``cutoff_hz``, sinyalin kendi örnekleme hızında çalıştırılan
+    ``audio.spectral.spectral_cutoff`` fonksiyonundan gelir. Önem derecesi
+    "warning" (uyarı) ya da "info" (bilgi) olur.
     """
     findings = []
     ext = EXTENSION_ALIASES.get(meta.get("extension", ""), meta.get("extension", ""))

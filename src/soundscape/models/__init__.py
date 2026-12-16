@@ -1,1 +1,1 @@
-"""Training, evaluation and the prediction engine (owner: Person 2)."""
+"""Model eğitimi, değerlendirmesi ve tahmin motoru (sorumlu: 2. kişi)."""

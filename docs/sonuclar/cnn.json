@@ -1,0 +1,21 @@
+{
+  "model": "CNN (Log-Mel)",
+  "parameters": 98037,
+  "epochs_run": 28,
+  "best_epoch": 16,
+  "val_macro_f1": 0.7716,
+  "val_accuracy": 0.8905,
+  "test_accuracy": 0.9095,
+  "test_macro_f1": 0.8327,
+  "test_f1": {
+    "city_center": 1.0,
+    "forest_path": 0.9694,
+    "office": 0.8333,
+    "home": 0.7727,
+    "metro_station": 0.5882
+  },
+  "train_seconds": 332.2,
+  "ms_per_clip": 2.71,
+  "torch_version": "2.15.0+cpu",
+  "note": "Bu veri boyutunda CNN, elle tasarlanmış özelliklerle çalışan SVM modelini geçemedi. Derin ağlar genellikle çok daha fazla veriyle üstünlük kazanır; burada her ortam için yalnızca birkaç düzine farklı kayıt yeri var. Uygulama bu yüzden ve daha hafif olduğu için SVM kullanıyor. Not: CNN doğrulama verisini erken durdurma için kullandı; SVM ise eğitim + doğrulama verisiyle yeniden eğitildi."
+}

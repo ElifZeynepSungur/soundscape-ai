@@ -1,4 +1,4 @@
-"""Shared fixtures. Tests never need the real dataset: audio is synthesised."""
+"""Ortak test hazırlıkları (fixture). Testler gerçek veri setine ihtiyaç duymaz: sesler yapay olarak üretilir."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def synth(kind: str = "sine", seconds: float = 3.0, sr: int = SAMPLE_RATE) -> np
 
 @pytest.fixture
 def make_wav(tmp_path):
-    """Factory: write a synthetic WAV and return its path."""
+    """Üretici: yapay bir WAV dosyası yazar ve yolunu döndürür."""
 
     def _make(
         name: str = "tone.wav",

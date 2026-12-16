@@ -1,7 +1,7 @@
-"""SHA-256 file integrity (owner: Person 1).
+"""SHA-256 ile dosya bütünlüğü (sorumlu: 1. kişi).
 
-Always hash the ORIGINAL bytes, before any conversion, so the hash in the
-report identifies exactly the file the user supplied.
+Özet her zaman ÖZGÜN baytlardan, hiçbir dönüştürme yapılmadan önce alınır;
+böylece rapordaki özet tam olarak kullanıcının verdiği dosyayı tanımlar.
 """
 
 from __future__ import annotations
@@ -12,16 +12,16 @@ from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 
-_CHUNK = 1 << 20  # 1 MiB: large files never have to fit in memory
+_CHUNK = 1 << 20  # 1 MiB: büyük dosyaların tamamı belleğe alınmaz, parça parça okunur
 
 
 def sha256_bytes(data: bytes) -> str:
-    """Hex SHA-256 digest of in-memory bytes (e.g. a Streamlit upload)."""
+    """Bellekteki baytların SHA-256 özeti, onaltılık yazımla (ör. Streamlit'e yüklenen dosya)."""
     return hashlib.sha256(data).hexdigest()
 
 
 def sha256_file(path: str | Path) -> str:
-    """Hex SHA-256 digest of a file, read in chunks."""
+    """Bir dosyanın SHA-256 özeti, onaltılık yazımla; dosya parça parça okunur."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(_CHUNK), b""):
@@ -30,14 +30,14 @@ def sha256_file(path: str | Path) -> str:
 
 
 def verify_file(path: str | Path, expected_sha256: str) -> bool:
-    """True if the file still matches a previously recorded hash."""
+    """Dosya daha önce kaydedilen özetle hâlâ aynıysa True."""
     return hmac.compare_digest(sha256_file(path), expected_sha256.lower())
 
 
 def find_duplicates(paths: Iterable[str | Path]) -> dict[str, list[Path]]:
-    """Group byte-identical files. Returns only hashes seen more than once.
+    """Bayt bayt aynı olan dosyaları gruplar. Yalnızca birden fazla görülen özetleri döndürür.
 
-    Used during data preparation to drop repeated recordings.
+    Veri hazırlanırken tekrarlanan kayıtları ayıklamak için kullanılır.
     """
     groups: dict[str, list[Path]] = defaultdict(list)
     for p in paths:

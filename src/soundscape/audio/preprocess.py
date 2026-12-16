@@ -1,7 +1,7 @@
-"""Loading and standardising audio (owner: Person 1).
+"""Sesi yükleme ve standart hâle getirme (sorumlu: 1. kişi).
 
-CONTRACT: every other module gets audio only through ``load_audio``, so all
-audio is mono float32 at ``SAMPLE_RATE`` Hz.
+SÖZLEŞME: diğer bütün modüller sese yalnızca ``load_audio`` üzerinden ulaşır;
+böylece her ses tek kanallı (mono), float32 ve ``SAMPLE_RATE`` Hz olur.
 """
 
 from __future__ import annotations
@@ -15,14 +15,14 @@ from soundscape.config import CLIP_SECONDS, MIN_SECONDS, SAMPLE_RATE, SILENCE_PE
 
 
 class AudioError(ValueError):
-    """The file cannot be analysed (unreadable, too short, silent...).
+    """Dosya analiz edilemiyor (okunamıyor, çok kısa, sessiz...).
 
-    The message is shown to the user as is, so it is written in Turkish.
+    Mesaj kullanıcıya olduğu gibi gösterildiği için Türkçe yazılır.
     """
 
 
 def check_audio(y: np.ndarray, sr: int) -> None:
-    """Raise ``AudioError`` if the signal is unusable for analysis."""
+    """Sinyal analize uygun değilse ``AudioError`` fırlatır."""
     if y.size == 0:
         raise AudioError("Ses dosyası boş.")
     if not np.all(np.isfinite(y)):
@@ -34,17 +34,17 @@ def check_audio(y: np.ndarray, sr: int) -> None:
 
 
 def load_audio(path: str | Path, sr: int | None = SAMPLE_RATE) -> tuple[np.ndarray, int]:
-    """Load a file as mono float32 resampled to ``sr`` Hz.
+    """Dosyayı tek kanallı float32 olarak yükler ve ``sr`` Hz'e çevirir.
 
-    ``sr=None`` keeps the native rate (needed for forensic and quality
-    checks, which resampling would distort).
+    ``sr=None`` dosyanın kendi örnekleme hızını korur. Adli ve kalite
+    kontrolleri bunu kullanır, çünkü hız dönüştürme bu ölçümleri bozar.
 
-    Raises:
-        AudioError: the file is unreadable, too short or silent.
+    Hatalar:
+        AudioError: dosya okunamıyor, çok kısa ya da sessiz.
     """
     try:
         y, sr_out = librosa.load(path, sr=sr, mono=True)
-    except Exception as exc:  # soundfile / audioread raise many different types
+    except Exception as exc:  # soundfile / audioread çok farklı hata türleri fırlatabiliyor
         raise AudioError(f"Ses dosyası okunamadı ({type(exc).__name__}).") from exc
     y = y.astype(np.float32, copy=False)
     check_audio(y, sr_out)
@@ -54,10 +54,10 @@ def load_audio(path: str | Path, sr: int | None = SAMPLE_RATE) -> tuple[np.ndarr
 def split_into_clips(
     y: np.ndarray, sr: int = SAMPLE_RATE, clip_seconds: float = CLIP_SECONDS
 ) -> list[np.ndarray]:
-    """Cut a signal into consecutive ``clip_seconds`` windows.
+    """Sinyali art arda ``clip_seconds`` saniyelik pencerelere böler.
 
-    A signal shorter than one window is returned whole. A trailing remainder
-    is kept (unpadded) only if it is at least half a window long.
+    Bir pencereden kısa sinyal olduğu gibi döndürülür. Sondaki artık parça,
+    en az yarım pencere uzunluğundaysa (doldurulmadan) korunur, değilse atılır.
     """
     clip_len = int(round(clip_seconds * sr))
     if len(y) <= clip_len:

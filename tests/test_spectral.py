@@ -20,7 +20,7 @@ def tone(hz: float, seconds: float = 3.0, sr: int = SAMPLE_RATE, amp: float = 0.
 
 
 def brickwall_noise(cutoff_hz: float, sr: int = 44_100, seconds: float = 3.0) -> np.ndarray:
-    """White noise with everything above ``cutoff_hz`` removed, like an MP3 low-pass."""
+    """``cutoff_hz`` üstü tamamen kesilmiş beyaz gürültü; MP3'teki alçak geçiren filtre gibi."""
     noise = np.random.default_rng(1).standard_normal(int(seconds * sr))
     spectrum = np.fft.rfft(noise)
     spectrum[np.fft.rfftfreq(len(noise), 1 / sr) > cutoff_hz] = 0
@@ -39,7 +39,7 @@ def test_fft_finds_tone_and_level():
     freqs, db = fft_spectrum(tone(1000, amp=0.5), SAMPLE_RATE)
     peak = np.argmax(db)
     assert freqs[peak] == pytest.approx(1000, abs=1)
-    assert db[peak] == pytest.approx(-6.0, abs=0.5)  # amplitude 0.5 = -6 dBFS
+    assert db[peak] == pytest.approx(-6.0, abs=0.5)  # genlik 0,5 = -6 dBFS
 
 
 def test_stft_spectrogram_axes():
