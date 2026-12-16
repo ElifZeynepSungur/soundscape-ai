@@ -22,6 +22,8 @@ CONTRACT_KEYS = {
     "confidence",
     "probabilities",
     "uncertain",
+    "unfamiliar",
+    "distance_ratio",
     "is_demo",
     "n_clips",
     "clip_probabilities",

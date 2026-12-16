@@ -53,14 +53,15 @@ silinir.
 En üstteki **sonuç kartı** tahmin edilen ortamı, o ortamın rengi ve
 simgesiyle gösterir. Sağdaki halka **güveni**, yani o ortamın olasılığını
 verir. Kartın altındaki etiketler durumu özetler: *Net tahmin* ya da
-*Belirsiz tahmin*, *Demo modu*, adli uyarı sayısı. Kartın altındaki kutucuklar
+*Belirsiz tahmin*, *Tahmin güvenilir değil*, *Demo modu*, adli uyarı sayısı. Kartın altındaki kutucuklar
 kayıt süresini, incelenen pencere sayısını, biçimi, örnekleme hızını, dosya
 boyutunu ve tahmin süresini verir. Gerekirse şu uyarılar da çıkar:
 
 | Uyarı | Anlamı |
 |---|---|
 | ⚠️ **DEMO MODU** | Model dosyası bulunamadı; skorlar rastgeledir. Depodaki model yerindeyse görünmez (bölüm 6). |
-| ❓ **Model bu kayıt için emin değil** | En yüksek olasılık %80'in altında ya da ilk iki ortamın farkı 10 puandan az. Kayıt bu beş ortamdan hiçbirine benzemiyor olabilir. |
+| ❓ **Model bu kayıt için emin değil** | En yüksek olasılık %80'in altında ya da ilk iki ortamın farkı 10 puandan az. |
+| ❔ **Tanınmayan ses** | Kayıt, modelin eğitildiği kayıtların hiçbirine yeterince benzemiyor. Kartta ortam adı ve yüzde gösterilmez; olasılık grafiği de bu kayıtta güvenilir değildir. İnternetten indirilen ses efektlerinde ve çok yüksek sesli kayıtlarda çıkabilir. |
 | 🕵️ **Uyarı var** | Adli analizde en az bir uyarı bulundu; ayrıntısı **Adli analiz** sekmesinde. |
 
 ### Sekmeler

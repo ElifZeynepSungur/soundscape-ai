@@ -47,3 +47,7 @@ CLASS_NAMES_TR = {
 # %99'u doğruydu. Model yeniden eğitilince train.py yeni öneriyi yazdırır.
 MIN_CONFIDENCE = 0.80  # en yüksek olasılık bunun altındaysa -> belirsiz
 MIN_MARGIN = 0.10  # 1. ile 2. olasılığın farkı bunun altındaysa -> belirsiz
+
+# Tanınmayan ses sınırı: görülmemiş yerlerdeki gerçek kayıtların bu kadarı
+# "tanıdık" sayılır, daha uzaktakiler için ortam söylenmez (models/familiarity.py).
+FAMILIAR_COVERAGE = 0.95

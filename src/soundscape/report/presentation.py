@@ -22,6 +22,12 @@ UNCERTAIN_NOTICE = (
     "Model bu kayıt için emin değil: en yüksek olasılık düşük ya da ilk iki ortam "
     "birbirine çok yakın. Sonucu dikkatli yorumlayın."
 )
+UNFAMILIAR_NOTICE = (
+    "Bu ses, modelin eğitildiği kayıtların hiçbirine yeterince benzemiyor. Model yine de beş "
+    "ortamdan birini seçmek zorunda olduğu için olasılıklar bu kayıtta güvenilir değildir. "
+    "Efekt sesleri, düzenlenmiş veya çok yüksek sesli kayıtlar buna yol açabilir."
+)
+UNFAMILIAR_HINT = "Kayıt, beş ortamdan hiçbirine güvenle bağlanamadı"
 FORENSIC_NOTICE = "Adli bulgular kesin kanıt değil, incelenmesi gereken ipuçlarıdır."
 
 CLASS_ICONS = {
@@ -41,6 +47,7 @@ SCENE_THEME = {
     "metro_station": {"accent": "#c2417a", "soft": "#fbeaf1"},
 }
 DEFAULT_THEME = {"accent": "#257de0", "soft": "#e8f1fc"}
+UNFAMILIAR_THEME = {"accent": "#5b6b80", "soft": "#eef1f5"}
 SCENE_HINTS_TR = {
     "city_center": "Trafik, kalabalık, korna ve adım sesleri",
     "forest_path": "Kuş sesleri, rüzgâr, yaprak hışırtısı",
@@ -63,6 +70,20 @@ def scene_name(label: str) -> str:
 
 def scene_theme(label: str) -> dict[str, str]:
     return SCENE_THEME.get(label, DEFAULT_THEME)
+
+
+def prediction_notice(prediction: dict[str, Any]) -> str | None:
+    """Tahminin altında gösterilecek güven uyarısı; gerek yoksa ``None``."""
+    if prediction.get("unfamiliar"):
+        return UNFAMILIAR_NOTICE
+    return UNCERTAIN_NOTICE if prediction["uncertain"] else None
+
+
+def confidence_badge(prediction: dict[str, Any]) -> tuple[str, str]:
+    """Sonuç kartındaki güven etiketi: ``(yazı, "warn" | "ok")``."""
+    if prediction.get("unfamiliar"):
+        return "Tahmin güvenilir değil", "warn"
+    return ("Belirsiz tahmin", "warn") if prediction["uncertain"] else ("Net tahmin", "ok")
 
 
 def fmt_percent(p: float) -> str:

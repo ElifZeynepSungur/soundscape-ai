@@ -18,6 +18,9 @@ from soundscape.config import CLASSES
 from soundscape.report.presentation import (
     CLASS_ICONS,
     SCENE_HINTS_TR,
+    UNFAMILIAR_HINT,
+    UNFAMILIAR_THEME,
+    confidence_badge,
     fmt_percent,
     scene_name,
     scene_theme,
@@ -150,15 +153,19 @@ def _runner_up(prediction: dict[str, Any]) -> str:
 
 def result_hero(prediction: dict[str, Any], n_warnings: int) -> str:
     label = prediction["label"]
-    theme = scene_theme(label)
-    icon = CLASS_ICONS.get(label, "🎧")
+    if prediction.get("unfamiliar"):  # ortam adı ve yüzde gösterilmez: ikisi de yanıltıcı olur
+        theme, icon, eyebrow, name = UNFAMILIAR_THEME, "❔", "Ortam belirlenemedi", "Tanınmayan ses"
+        detail = f'<div class="ss-runner">{html.escape(UNFAMILIAR_HINT)}</div>'
+        ring = ""
+    else:
+        theme, icon = scene_theme(label), CLASS_ICONS.get(label, "🎧")
+        eyebrow, name = "Tahmin edilen ortam", scene_name(label)
+        detail, ring = _runner_up(prediction), _ring(prediction["confidence"])
     badges = []
     if prediction["is_demo"]:
         badges.append('<span class="ss-badge warn">⚠️ Demo modu</span>')
-    if prediction["uncertain"]:
-        badges.append('<span class="ss-badge warn">❓ Belirsiz tahmin</span>')
-    else:
-        badges.append('<span class="ss-badge ok">✓ Net tahmin</span>')
+    text, kind = confidence_badge(prediction)
+    badges.append(f'<span class="ss-badge {kind}">{"❓" if kind == "warn" else "✓"} {text}</span>')
     if n_warnings:
         badges.append(f'<span class="ss-badge warn">🕵️ {n_warnings} adli uyarı</span>')
     else:
@@ -168,12 +175,12 @@ def result_hero(prediction: dict[str, Any], n_warnings: int) -> str:
           <div class="ss-mark" aria-hidden="true">{icon}</div>
           <div class="ss-icon">{icon}</div>
           <div class="ss-hero-text">
-            <div class="ss-eyebrow" lang="tr">Tahmin edilen ortam</div>
-            <div class="ss-scene-name">{html.escape(scene_name(label))}</div>
-            {_runner_up(prediction)}
+            <div class="ss-eyebrow" lang="tr">{eyebrow}</div>
+            <div class="ss-scene-name">{html.escape(name)}</div>
+            {detail}
             <div class="ss-badges">{''.join(badges)}</div>
           </div>
-          {_ring(prediction['confidence'])}
+          {ring}
         </div>
     """)
 

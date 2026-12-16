@@ -60,9 +60,13 @@ Bu veri boyutunda CNN, elle tasarlanmış özelliklerle çalışan SVM modelini 
 | Bunların doğruluğu | %95,1 | %99,0 |
 | Belirsiz sayılanların doğruluğu | %54,8 | %50,0 |
 
+## Tanınmayan ses kontrolü
+
+Model her kayda beş ortamdan birini söylemek zorundadır; eğitim kayıtlarının hiçbirine benzemeyen bir seste bu cevap anlamsız olur, ama olasılık yine yüksek çıkar. Bu yüzden kaydın en yakın eğitim kaydına uzaklığı ölçülür ve **21,1** sınırı aşılırsa uygulama ortam söylemez. Sınır, görülmemiş yerlerdeki gerçek kayıtların %95'i altında kalacak biçimde seçildi. Testte sınırı aşan kayıt oranı %0,0. Yukarıdaki test sütununda bu kayıtlar da belirsiz sayılır.
+
 ## Süre
 
-10 saniyelik bir dosya için ortalama **0,20 sn**: dosyayı okuma, özellik çıkarma ve tahmin dahil (30 test dosyası). Yalnızca modelin tahmini kayıt başına 0,21 ms sürüyor; zamanın neredeyse tamamı sesi okuma ve özellik çıkarmada geçiyor.
+10 saniyelik bir dosya için ortalama **0,19 sn**: dosyayı okuma, özellik çıkarma ve tahmin dahil (30 test dosyası). Yalnızca modelin tahmini kayıt başına 0,15 ms sürüyor; zamanın neredeyse tamamı sesi okuma ve özellik çıkarmada geçiyor.
 
 ## En emin olduğu yanlış tahminler
 

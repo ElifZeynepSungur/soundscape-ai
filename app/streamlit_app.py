@@ -45,12 +45,12 @@ from soundscape.report.presentation import (  # noqa: E402
     DEMO_NOTICE,
     DISCLAIMER,
     FORENSIC_NOTICE,
-    UNCERTAIN_NOTICE,
     all_findings,
     dominant_rows,
     fmt_duration,
     fmt_size,
     metadata_rows,
+    prediction_notice,
     signal_rows,
     tag_rows,
 )
@@ -171,7 +171,9 @@ def sidebar() -> dict:
                 "4. Her pencereden **MFCC** ve spektral özellikler çıkarılır; model her ortam "
                 "için bir olasılık verir. Sonuç pencerelerin ortalamasıdır.\n"
                 "5. En yüksek olasılık düşükse ya da ilk iki ortam birbirine yakınsa "
-                "**belirsiz tahmin** uyarısı gösterilir."
+                "**belirsiz tahmin** uyarısı gösterilir.\n"
+                "6. Ses, eğitim kayıtlarının hiçbirine benzemiyorsa ortam adı verilmez; "
+                "**tanınmayan ses** yazılır."
             )
         st.caption(f"Analiz motoru {ENGINE_VERSION}")
     return info
@@ -236,14 +238,16 @@ def summary(result: AnalysisResult) -> None:
     html(ui.kpis(items))
     if pred["is_demo"]:
         html(ui.finding("warning", DEMO_NOTICE))
-    if pred["uncertain"]:
-        html(ui.finding("warning", UNCERTAIN_NOTICE))
+    if notice := prediction_notice(pred):
+        html(ui.finding("warning", notice))
 
 
 def tab_prediction(result: AnalysisResult) -> None:
     pred = result.prediction
     duration = len(result.y) / result.sr
-    html(ui.section("📊", "Ortamların olasılıkları", "Model her ortam için bir olasılık verir; toplamları %100"))
+    html(ui.section("📊", "Ortamların olasılıkları",
+                    "Ses tanınmadı: aşağıdaki oranlar bu kayıtta güvenilir değil" if pred["unfamiliar"]
+                    else "Model her ortam için bir olasılık verir; toplamları %100"))
     chart(plots.probability_figure(pred["probabilities"]),
           f"Tahmin {pred['n_clips']} pencerenin ortalamasıdır. Belirsizlik uyarısı, en yüksek olasılık "
           f"%{MIN_CONFIDENCE * 100:.0f} altındaysa ya da ilk iki ortam arasındaki fark "
