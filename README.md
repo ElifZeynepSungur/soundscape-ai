@@ -47,7 +47,7 @@ tıkla Türkçe PDF rapor olarak indirilir.
 | Özellik | Ayrıntı |
 |---|---|
 | 🎯 **Ortam&nbsp;tahmini** | Beş ortamın her biri için olasılık. Uzun kayıtlarda her 10 saniyelik pencere ayrı incelenir ve zaman çizelgesinde gösterilir. |
-| 📈 **%93,2&nbsp;test&nbsp;doğruluğu** | Modelin hiç görmediği, eğitimde hiç bulunmamış yerlerde alınmış 221 kayıtta ölçüldü. |
+| 📈&nbsp;**%93,2&nbsp;test&nbsp;doğruluğu** | Modelin hiç görmediği, eğitimde hiç bulunmamış yerlerde alınmış 221 kayıtta ölçüldü. |
 | ❓ **Dürüst&nbsp;belirsizlik** | Model emin değilse sonucu "belirsiz" diye işaretler; eğitimdeki seslere hiç benzemeyen bir kayıtta ortam adı yerine **tanınmayan ses** yazar. |
 | 🔐 **Bütünlük** | Dosyanın SHA-256 özeti, üzerinde hiçbir işlem yapılmadan önce alınır. |
 | 🕵️ **Adli&nbsp;inceleme** | Uzantı ile gerçek biçimin uyuşmaması, kesilmiş WAV başlığı, düzenleme yazılımı izleri, kayıplı sıkıştırma, yüksek frekanslardaki keskin düşüş, kırpılma ve sessizlik. |
