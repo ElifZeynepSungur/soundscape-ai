@@ -82,32 +82,13 @@ tıkla Türkçe PDF rapor olarak indirilir.
 
 ## Nasıl çalışır?
 
-```mermaid
-flowchart LR
-    IN(["🎧 Ses"])
-    IN --> ADLI["🔐 SHA-256<br/>🕵️ Adli bulgular"]
-    IN --> OZ["🎼 264 özellik<br/>MFCC, Δ, ΔΔ"]
-    OZ --> SVM["🤖 SVM"]
-    SVM --> DEC{"Emin mi?"}
-    DEC -- evet --> ENV["🎯 Ortam"]
-    DEC -- hayır --> UNC["❓ Belirsiz /<br/>tanınmayan"]
-    ADLI & ENV & UNC --> OUT(["📊 Ekran<br/>📄 PDF, JSON"])
+<img src="docs/ekran/analiz_adimlari.png" width="100%" alt="Analiz adımları: SHA-256, metadata, ön işleme, özellikler, model ve rapor">
 
-    classDef girdi fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
-    classDef adli fill:#6d28d9,stroke:#4c1d95,color:#ffffff
-    classDef model fill:#0e7490,stroke:#164e63,color:#ffffff
-    classDef sonuc fill:#15803d,stroke:#14532d,color:#ffffff
-    classDef uyari fill:#b45309,stroke:#78350f,color:#ffffff
-    class IN girdi
-    class ADLI adli
-    class OZ,SVM,DEC model
-    class ENV,OUT sonuc
-    class UNC uyari
-```
-
+- **Bütünlük ve adli inceleme:** SHA-256 özeti dosyanın hiç dokunulmamış
+  baytlarından alınır. Biçim ve etiketler dosya başlığından okunur; ses
+  seviyesi ve kırpılma sesin özgün örnekleme hızında ölçülür.
 - **Ön işleme:** Ses tek kanala ve 22 050 Hz'e çevrilir, 10 saniyelik
-  pencerelere bölünür. SHA-256 özeti ve adli kontroller bundan önce, dosyanın
-  özgün baytları üzerinde yapılır.
+  pencerelere bölünür.
 - **Özellikler:** Her 10 saniyelik pencereden 40 MFCC katsayısı, bunların
   birinci ve ikinci türevleri, spektral ağırlık merkezi, bant genişliği,
   roll-off, sıfır geçiş oranı, RMS ve 7 spektral kontrast bandı çıkarılır.
