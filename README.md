@@ -46,13 +46,13 @@ tıkla Türkçe PDF rapor olarak indirilir.
 
 | Özellik | Ayrıntı |
 |---|---|
-| 🎯 **Ortam tahmini** | Beş ortamın her biri için olasılık. Uzun kayıtlarda her 10 saniyelik pencere ayrı incelenir ve zaman çizelgesinde gösterilir. |
-| 📈 **%93,2 test doğruluğu** | Modelin hiç görmediği, eğitimde hiç bulunmamış yerlerde alınmış 221 kayıtta ölçüldü. |
-| ❓ **Dürüst belirsizlik** | Model emin değilse sonucu "belirsiz" diye işaretler; eğitimdeki seslere hiç benzemeyen bir kayıtta ortam adı yerine **tanınmayan ses** yazar. |
+| 🎯 **Ortam&nbsp;tahmini** | Beş ortamın her biri için olasılık. Uzun kayıtlarda her 10 saniyelik pencere ayrı incelenir ve zaman çizelgesinde gösterilir. |
+| 📈 **%93,2&nbsp;test&nbsp;doğruluğu** | Modelin hiç görmediği, eğitimde hiç bulunmamış yerlerde alınmış 221 kayıtta ölçüldü. |
+| ❓ **Dürüst&nbsp;belirsizlik** | Model emin değilse sonucu "belirsiz" diye işaretler; eğitimdeki seslere hiç benzemeyen bir kayıtta ortam adı yerine **tanınmayan ses** yazar. |
 | 🔐 **Bütünlük** | Dosyanın SHA-256 özeti, üzerinde hiçbir işlem yapılmadan önce alınır. |
-| 🕵️ **Adli inceleme** | Uzantı ile gerçek biçimin uyuşmaması, kesilmiş WAV başlığı, düzenleme yazılımı izleri, kayıplı sıkıştırma, yüksek frekanslardaki keskin düşüş, kırpılma ve sessizlik. |
-| 📊 **Etkileşimli grafikler** | Dalga formu, log-Mel spektrogram, MFCC ve frekans bantları; yakınlaştırılabilir, üzerine gelince değer gösterir. |
-| 🎙️ **Üç ses kaynağı** | Dosya yükleme (WAV, MP3, FLAC, OGG), tarayıcıdan mikrofon kaydı ya da yerleşik örnek sinyal. |
+| 🕵️ **Adli&nbsp;inceleme** | Uzantı ile gerçek biçimin uyuşmaması, kesilmiş WAV başlığı, düzenleme yazılımı izleri, kayıplı sıkıştırma, yüksek frekanslardaki keskin düşüş, kırpılma ve sessizlik. |
+| 📊 **Etkileşimli&nbsp;grafikler** | Dalga formu, log-Mel spektrogram, MFCC ve frekans bantları; yakınlaştırılabilir, üzerine gelince değer gösterir. |
+| 🎙️ **Üç&nbsp;ses&nbsp;kaynağı** | Dosya yükleme (WAV, MP3, FLAC, OGG), tarayıcıdan mikrofon kaydı ya da yerleşik örnek sinyal. |
 | 📄 **Rapor** | Grafikli Türkçe PDF rapor ve ham sonuçların JSON dosyası. |
 
 ## Ekran görüntüleri
@@ -83,20 +83,28 @@ tıkla Türkçe PDF rapor olarak indirilir.
 ## Nasıl çalışır?
 
 ```mermaid
-flowchart TB
-    IN["🎧 Ses dosyası ya da mikrofon kaydı<br/>WAV · MP3 · FLAC · OGG"]
-    IN --> SHA["🔐 SHA-256<br/>ham baytlardan"]
-    IN --> META["🧾 Metadata ve adli bulgular<br/>gerçek biçim, etiketler, sıkıştırma"]
-    IN --> PRE["🎚️ Ön işleme<br/>tek kanal, 22 050 Hz, 10 sn'lik pencereler"]
-    PRE --> FEAT["🎼 264 özellik<br/>MFCC, Δ, ΔΔ ve spektral ölçümler"]
-    FEAT --> SVM["🤖 SVM<br/>beş ortamın olasılığı"]
+flowchart LR
+    IN(["🎧 Ses<br/>dosya ya da mikrofon"])
+    IN --> SHA["🔐 SHA-256<br/>özeti"]
+    IN --> META["🕵️ Metadata ve<br/>adli bulgular"]
+    IN --> PRE["🎚️ Ön işleme<br/>22 050 Hz, 10 sn"]
+    PRE --> FEAT["🎼 264 özellik<br/>MFCC, Δ, ΔΔ"]
+    FEAT --> SVM["🤖 SVM"]
     SVM --> DEC{"Emin mi?"}
-    DEC -- evet --> ENV["🎯 Ortam ve güven oranı"]
-    DEC -- hayır --> UNC["❓ Belirsiz ya da tanınmayan ses"]
-    SHA --> OUT["📊 Sonuç ekranı · 📄 PDF · 🧾 JSON"]
-    META --> OUT
-    ENV --> OUT
-    UNC --> OUT
+    DEC -- evet --> ENV["🎯 Ortam ve<br/>güven oranı"]
+    DEC -- hayır --> UNC["❓ Belirsiz ya da<br/>tanınmayan ses"]
+    SHA & META & ENV & UNC --> OUT(["📊 Ekran<br/>📄 PDF · 🧾 JSON"])
+
+    classDef girdi fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef adli fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    classDef model fill:#0e7490,stroke:#164e63,color:#ffffff
+    classDef sonuc fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef uyari fill:#b45309,stroke:#78350f,color:#ffffff
+    class IN girdi
+    class SHA,META adli
+    class PRE,FEAT,SVM,DEC model
+    class ENV,OUT sonuc
+    class UNC uyari
 ```
 
 - **Özellikler:** Her 10 saniyelik pencereden 40 MFCC katsayısı, bunların
