@@ -232,7 +232,10 @@ label[data-testid="stRadioOption"]:focus-visible { outline: 3px solid rgba(37, 1
 .ss-ring .ss-ring-value { font-size: 1.85rem; font-weight: 800; line-height: 1; color: #fff; }
 .ss-ring .ss-ring-label { font-size: .74rem; color: rgba(255, 255, 255, .82); font-weight: 600; margin-top: 4px; }
 
+.ss-kpis-wrap { container-type: inline-size; }
 .ss-kpis { display: grid; gap: 12px; grid-template-columns: repeat(6, 1fr); margin-bottom: 1rem; }
+@container (max-width: 900px) { .ss-kpis { grid-template-columns: repeat(3, 1fr); } }
+@container (max-width: 480px) { .ss-kpis { grid-template-columns: repeat(2, 1fr); } }
 /* Etiket üstte bütün genişlikte, simge ve değer altta yan yana */
 .ss-kpi {
   display: grid; grid-template-columns: auto 1fr; grid-template-areas: "label label" "icon value";
@@ -245,7 +248,11 @@ label[data-testid="stRadioOption"]:focus-visible { outline: 3px solid rgba(37, 1
   background: var(--ss-info-soft);
 }
 .ss-kpi .ss-kpi-label { grid-area: label; font-size: .76rem; color: var(--ss-ink-2); font-weight: 600; }
-.ss-kpi .ss-kpi-value { grid-area: value; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ss-ink); }
+.ss-kpi .ss-kpi-value {
+  grid-area: value; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ss-ink);
+  white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;  /* "10.0 sn" iki satıra bölünmesin */
+}
+.ss-kpi .ss-kpi-unit { font-size: .72em; font-weight: 700; color: var(--ss-ink-2); }
 
 /* --- Sekme içerikleri ----------------------------------------------------------- */
 .ss-finding {
@@ -302,9 +309,6 @@ label[data-testid="stRadioOption"]:focus-visible { outline: 3px solid rgba(37, 1
 @media (prefers-reduced-motion: reduce) {
   [class*="ss-"], [class*="ss-"] *, [class*="ss-"]::before { animation: none !important; transition: none !important; }
 }
-@media (max-width: 1200px) {
-  .ss-kpis { grid-template-columns: repeat(3, 1fr); }
-}
 @media (max-width: 1000px) {
   .ss-grid { grid-template-columns: repeat(3, 1fr); }
   .ss-flow { grid-template-columns: repeat(3, 1fr); row-gap: 18px; }
@@ -314,7 +318,6 @@ label[data-testid="stRadioOption"]:focus-visible { outline: 3px solid rgba(37, 1
 @media (max-width: 760px) {
   .ss-grid { grid-template-columns: 1fr; }
   .ss-scene { flex-direction: row; align-items: center; }
-  .ss-kpis { grid-template-columns: repeat(2, 1fr); }
   .ss-flow { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 720px) {

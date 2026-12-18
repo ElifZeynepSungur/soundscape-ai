@@ -185,6 +185,15 @@ def result_hero(prediction: dict[str, Any], n_warnings: int) -> str:
     """)
 
 
+def _kpi_value(value: Any) -> str:
+    """"10.0 sn" gibi bir değerde birimi küçük yazar; dar kutuya sığmasını kolaylaştırır."""
+    text = str(value)
+    m = re.fullmatch(r"([-+]?[\d.,]+) ([^\d\s]+)", text)
+    if m is None:
+        return html.escape(text)
+    return f'{html.escape(m[1])}<span class="ss-kpi-unit"> {html.escape(m[2])}</span>'
+
+
 def kpis(items: list[tuple[str, ...]]) -> str:
     """Özet kutuları: ``(etiket, değer)`` ya da simgeli ``(etiket, değer, simge)``."""
     cells = []
@@ -192,9 +201,10 @@ def kpis(items: list[tuple[str, ...]]) -> str:
         icon_html = f'<div class="ss-kpi-icon">{icon[0]}</div>' if icon else ""
         cells.append(
             f'<div class="ss-kpi">{icon_html}<div class="ss-kpi-label">{html.escape(label)}</div>'
-            f'<div class="ss-kpi-value">{html.escape(str(value))}</div></div>'
+            f'<div class="ss-kpi-value">{_kpi_value(value)}</div></div>'
         )
-    return f'<div class="ss-kpis">{"".join(cells)}</div>'
+    # Sütun sayısını sayfanın değil kutuların bulunduğu alanın genişliği belirler (bkz. style.py)
+    return f'<div class="ss-kpis-wrap"><div class="ss-kpis">{"".join(cells)}</div></div>'
 
 
 _FINDING_ICON = {"warning": "⚠️", "info": "ℹ️", "ok": "✅"}
