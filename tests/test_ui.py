@@ -52,3 +52,11 @@ def test_model_scores():
     scores = ui.model_scores(metrics)
     assert scores.count('class="ss-score"') == 2 and "%79" in scores and "<b>60</b>" in scores
     assert "\n" not in scores
+
+
+def test_kpi_unit_is_split_and_escaped():
+    markup = ui.kpis([("Süre", "10.0 sn"), ("Biçim", "WAV"), ("Uzun", "1 dk 05 sn"), ("<b>", "1 <i>")])
+    assert '10.0<span class="ss-kpi-unit"> sn</span>' in markup
+    assert '<div class="ss-kpi-value">WAV</div>' in markup
+    assert '<div class="ss-kpi-value">1 dk 05 sn</div>' in markup
+    assert "<i>" not in markup and "<b>" not in markup
