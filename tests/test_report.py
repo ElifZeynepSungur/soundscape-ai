@@ -89,6 +89,13 @@ def test_charts_of_a_long_recording_stay_small():
     assert len(plots.waveform_figure(y, sr).data[0].x) <= plots.MAX_POINTS
 
 
+def test_spectrogram_avoids_streamlit_placeholder_colours():
+    """Streamlit #000001-#000040 arası renkleri kendi tema renkleriyle değiştirir."""
+    y = 0.1 * np.random.default_rng(0).standard_normal(22_050 * 3).astype(np.float32)
+    colours = [c for _, c in plots.spectrogram_figure(y, 22_050).data[0].colorscale]
+    assert not [c for c in colours if c.lower().startswith("#0000")]
+
+
 # --- Bellekte analiz ve PDF -----------------------------------------------------------
 def test_analyze_bytes_matches_analyze_file(make_wav):
     path = make_wav(seconds=12)
